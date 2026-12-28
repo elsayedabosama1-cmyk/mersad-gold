@@ -1,9 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- أيقونة 3.6.0: عين المرصد — ذهبي على فحمي. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#B8860B"
-        android:pathData="M54,24 L74,44 L54,84 L34,44 Z" />
-    <path android:fillColor="#FFF4D6"
-        android:pathData="M54,34 L66,46 L54,72 L42,46 Z" />
+
+    <!-- الرموش -->
+    <path android:pathData="M54,30 L54,37" android:strokeColor="#E9C87F"
+        android:strokeWidth="3.2" android:strokeLineCap="round" />
+    <path android:pathData="M40,33 L43,39.5" android:strokeColor="#E9C87F"
+        android:strokeWidth="3.2" android:strokeLineCap="round" />
+    <path android:pathData="M68,33 L65,39.5" android:strokeColor="#E9C87F"
+        android:strokeWidth="3.2" android:strokeLineCap="round" />
+
+    <!-- شكل العين -->
+    <path android:pathData="M26,56 C34,44 44,39 54,39 C64,39 74,44 82,56 C74,68 64,73 54,73 C44,73 34,68 26,56 Z"
+        android:strokeColor="#F7E3B0" android:strokeWidth="3.4" android:strokeLineJoin="round" />
+
+    <!-- القزحية -->
+    <path android:pathData="M54,56 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0"
+        android:fillColor="#D9B85C" />
+    <!-- البؤبؤ -->
+    <path android:pathData="M54,56 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0"
+        android:fillColor="#08080A" />
 </vector>

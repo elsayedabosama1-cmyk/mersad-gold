@@ -111,17 +111,19 @@ class VerdictActivity : BaseActivity() {
         addRow(detail, "الإجمالي العادل", (total?.let { show(it) + " ج.م" } ?: "—"), col(R.color.gold_100))
 
         // — الفرق اللي تفاصل عليه —
-        val diff = when (verdict) {
-            InvoiceAnalyzer.RangeVerdict.ABOVE -> {
-                val over = workPerGram!! - (rangeMax ?: workPerGram)
-                (weight ?: BigDecimal.ZERO).multiply(over)
+        val diff = if (workPerGram != null && weight != null) {
+            when (verdict) {
+                InvoiceAnalyzer.RangeVerdict.ABOVE -> {
+                    val over = workPerGram - (rangeMax ?: workPerGram)
+                    weight.multiply(over)
+                }
+                InvoiceAnalyzer.RangeVerdict.BELOW -> {
+                    val under = (rangeMin ?: workPerGram) - workPerGram
+                    weight.multiply(under).negate()
+                }
+                else -> null
             }
-            InvoiceAnalyzer.RangeVerdict.BELOW -> {
-                val under = (rangeMin ?: workPerGram!!) - workPerGram!!
-                (weight ?: BigDecimal.ZERO).multiply(under).negate()
-            }
-            else -> null
-        }
+        } else null
         if (diff != null && diff.signum() != 0) {
             val card = addCard(body, if (diff.signum() > 0) "فرق لصالحك" else "الفرق لصالح التاجر")
             val sentence = if (diff.signum() > 0)
