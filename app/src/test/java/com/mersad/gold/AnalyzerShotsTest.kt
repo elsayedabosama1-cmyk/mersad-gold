@@ -105,22 +105,25 @@ class AnalyzerShotsTest {
     @Test
     fun verdictScreen() {
         seedPrices()
-        val i = Intent(ApplicationProvider.getApplicationContext(), com.mersad.gold.ui.VerdictActivity::class.java)
-        i.putExtra("karat", "21")
-        i.putExtra("kind", "مشغول")
-        i.putExtra("weight", "4")
-        i.putExtra("gramPrice", "5600")
-        i.putExtra("workPerGram", "140")
-        i.putExtra("rangeMin", "60")
-        i.putExtra("rangeMax", "120")
-        i.putExtra("verdict", "ABOVE")
-        i.putExtra("metalValue", "22400")
-        i.putExtra("workTotal", "560")
-        i.putExtra("total", "22957")
-        val a = Robolectric.buildActivity(com.mersad.gold.ui.VerdictActivity::class.java, i).setup().get()
+        val a = Robolectric.buildActivity(com.mersad.gold.ui.AnalyzerActivity::class.java).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
-        shot(a, "02-verdict")
-        scrollToBottom(a)
-        shot(a, "02b-verdict-bottom")
+        val edits = collect(a.window.decorView, EditText::class.java)
+        edits.getOrNull(0)?.setText("4")
+        edits.getOrNull(1)?.setText("140")
+        shadowOf(Looper.getMainLooper()).idle()
+        // نفس مسار المستخدم: الزرار بيفتح شاشة النتيجة بنفس أرقام المحلل.
+        collect(a.window.decorView, android.widget.Button::class.java)
+            .firstOrNull { it.text.toString().contains("احكم") }?.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
+        val next = shadowOf(a).nextStartedActivity
+        requireNotNull(next) { "الزرار مفتحش شاشة النتيجة" }
+        val v = Robolectric.buildActivity(com.mersad.gold.ui.VerdictActivity::class.java, next).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        println("VERDICT_INTENT karat=" + next.getStringExtra("karat") +
+            " min=" + next.getStringExtra("rangeMin") + " max=" + next.getStringExtra("rangeMax") +
+            " verdict=" + next.getStringExtra("verdict"))
+        shot(v, "02-verdict")
+        scrollToBottom(v)
+        shot(v, "02b-verdict-bottom")
     }
 }

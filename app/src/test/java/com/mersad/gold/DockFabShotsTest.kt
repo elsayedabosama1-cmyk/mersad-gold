@@ -54,7 +54,10 @@ class DockFabShotsTest {
         return walk(a.window.decorView)
     }
 
-    /** الزر لازم يطلع فوق أعلى الشريط بمسافة موجبة، ومقصوصش من فوق. */
+    /**
+     * 3.6.0: الزر بقى جوه الشريط مش بارز فوقه — البروز كان بيغطي خانات الإدخال
+     * في شاشة المحلل. المطلوب دلوقتي: الزر كامل جوه حدود الشريط ومقصوصش.
+     */
     private fun assertFabFullyVisible(a: Activity, label: String) {
         val dockFab = fab(a)
         assertTrue("$label: مفيش زر ناتئ", dockFab != null)
@@ -62,8 +65,10 @@ class DockFabShotsTest {
         assertTrue("$label: مفيش شريط", bar != null)
         val fabLoc = IntArray(2).also { dockFab!!.getLocationInWindow(it) }
         val barLoc = IntArray(2).also { bar!!.getLocationInWindow(it) }
-        assertTrue("$label: الزر مش طالع فوق الشريط (fab=${fabLoc[1]} bar=${barLoc[1]})",
-            fabLoc[1] < barLoc[1])
+        assertTrue("$label: الزر طالع فوق الشريط — المفروض جواه (fab=${fabLoc[1]} bar=${barLoc[1]})",
+            fabLoc[1] >= barLoc[1])
+        assertTrue("$label: الزر طالع بره الشريط من تحت",
+            fabLoc[1] + dockFab.height <= barLoc[1] + bar.height + 2)
         // الزر نفسه لازم يبان كامل: أوله جوه الشاشة مش سالب.
         assertTrue("$label: الزر مقصوص من فوق (y=${fabLoc[1]})", fabLoc[1] >= 0)
         val parent = dockFab!!.parent as ViewGroup

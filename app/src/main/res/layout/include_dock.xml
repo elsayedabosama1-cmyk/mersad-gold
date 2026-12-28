@@ -36,7 +36,7 @@
         android:layout_height="@dimen/fab_size"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginBottom="@dimen/dock_bottom_margin"
-        android:translationY="-24dp"
+        android:translationY="0dp"
         android:background="@drawable/bg_fab"
         android:contentDescription="امسح فاتورة — اضغط مطوّل للمسح من أي شاشة">
 

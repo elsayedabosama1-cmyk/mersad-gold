@@ -170,9 +170,9 @@ open class BaseActivity : AppCompatActivity() {
         val scroll = ScrollView(this)
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
-        // 124dp من تحت: ارتفاع الدوك (70+12) + بروز الزر الناتئ 24dp + هامش تنفّس 18dp.
-        // من غيرها آخر عنصر بيقعد تحت الشريط (اتشاف في لقطات 3.6.0).
-        root.setPadding(dp(16), dp(16), dp(16), dp(124))
+        // 100dp من تحت: ارتفاع الدوك (70+12) + هامش تنفّس 18dp. الزر الناتئ بقى جوه
+        // الشريط مش بارز فوقه، فمفيش حاجة تانية محتاجة مساحة.
+        root.setPadding(dp(16), dp(16), dp(16), dp(100))
         scroll.addView(root)
         setContentView(withBottomNav(scroll))
         return root

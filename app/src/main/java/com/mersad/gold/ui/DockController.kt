@@ -47,11 +47,8 @@ class DockController(
         if (currentTab == "analyzer") {
             fab.setBackgroundResource(R.drawable.bg_fab_ring)
         }
-        // شاشة المحلل فيها زرار «صوّر» جوه الورقة نفسها، فالزر الناتئ بيغطي خانة
-        // المصنعية من غير ما يضيف حاجة — بيتشال هنا وبس.
-        if (currentTab == "analyzer") {
-            fab.visibility = View.GONE
-        }
+        // الزر ثابت في كل الشاشات. كان بارز 24dp فوق الشريط فكان بيغطي خانات
+        // الإدخال في شاشة المحلل؛ دلوقتي جوه الشريط نفسه فمش بيغطي أي حاجة.
     }
 
     private fun col(res: Int): Int = ContextCompat.getColor(activity, res)
