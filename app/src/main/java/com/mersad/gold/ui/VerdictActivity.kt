@@ -124,15 +124,19 @@ class VerdictActivity : BaseActivity() {
                 else -> null
             }
         } else null
-        if (diff != null && diff.signum() != 0) {
-            // فوق النطاق: الفرق اللي تقدر تفاصل عليه. تحت النطاق: مش «لصالح التاجر» —
-            // الأرخص في صالح المشتري، بس غالبًا معناه حاجة ناقصة (دمغة/ضريبة).
-            val card = addCard(body, if (diff.signum() > 0) "فرق لصالحك" else "أقل من النطاق")
-            val sentence = if (diff.signum() > 0)
-                "لو نزّل المصنعية لحد أعلى حد في النطاق، توفّر " + show(diff) + " ج.م على الفاتورة دي."
+        if (diff != null && diff.signum() != 0 && workPerGram != null) {
+            val man = workPerGram
+            val over = diff.signum() > 0
+            // الكلام بيقول الفرق بالجنيه وبالاتجاه: زيادة المستخدم دفعها، ولا فرق ناقص.
+            val card = addCard(body, if (over) "زيادة على النطاق" else "أقل من النطاق")
+            val perGram = if (over) man - (rangeMax ?: man) else (rangeMin ?: man) - man
+            val sentence = if (over)
+                "المصنعية اللي طالبها أعلى من أعلى حد في النطاق بـ " + show(perGram) +
+                    " ج/جم — يعني " + show(diff) + " ج.م زيادة على الفاتورة دي، وتقدر تفاصل عليها."
             else
-                "المصنعية اللي طالبها أقل من أقل حد في النطاق بـ " + show(diff.abs()) + " ج.م — راجع إن كان فيه حاجة ناقصة."
-            addParagraph(card, sentence, if (diff.signum() > 0) col(R.color.state_ok) else col(R.color.state_warn))
+                "المصنعية اللي طالبها أقل من أقل حد في النطاق بـ " + show(perGram) +
+                    " ج/جم — يعني " + show(diff.abs()) + " ج.م أقل، بس راجع إن كان فيه حاجة ناقصة (دمغة أو ضريبة)."
+            addParagraph(card, sentence, if (over) col(R.color.state_warn) else col(R.color.state_ok))
         }
 
         // — أزرار —
