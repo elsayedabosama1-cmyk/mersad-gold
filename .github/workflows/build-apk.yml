@@ -48,4 +48,5 @@ jobs:
           name: shots
           path: |
             shots/*.png
+            /tmp/analyzer-shots/*.png
             app/build/reports/tests/testDebugUnitTest
