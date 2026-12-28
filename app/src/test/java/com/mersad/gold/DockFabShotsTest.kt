@@ -68,7 +68,7 @@ class DockFabShotsTest {
         assertTrue("$label: الزر طالع فوق الشريط — المفروض جواه (fab=${fabLoc[1]} bar=${barLoc[1]})",
             fabLoc[1] >= barLoc[1])
         assertTrue("$label: الزر طالع بره الشريط من تحت",
-            fabLoc[1] + dockFab.height <= barLoc[1] + bar!!.height + 2)
+            fabLoc[1] + dockFab!!.height <= barLoc[1] + bar!!.height + 2)
         // الزر نفسه لازم يبان كامل: أوله جوه الشاشة مش سالب.
         assertTrue("$label: الزر مقصوص من فوق (y=${fabLoc[1]})", fabLoc[1] >= 0)
         val parent = dockFab!!.parent as ViewGroup
