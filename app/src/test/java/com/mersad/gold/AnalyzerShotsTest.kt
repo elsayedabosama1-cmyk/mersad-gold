@@ -77,6 +77,13 @@ class AnalyzerShotsTest {
         println("SHOT $name ${w}x${h}")
     }
 
+    private fun scrollToBottom(a: Activity) {
+        val sv = collect(a.window.decorView, android.widget.ScrollView::class.java).firstOrNull() ?: return
+        shadowOf(Looper.getMainLooper()).idle()
+        sv.scrollTo(0, sv.getChildAt(0).height)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
     @Test
     fun analyzerScreen() {
         seedPrices()
@@ -87,6 +94,8 @@ class AnalyzerShotsTest {
         edits.getOrNull(1)?.setText("140")
         shadowOf(Looper.getMainLooper()).idle()
         shot(a, "01-analyzer")
+        scrollToBottom(a)
+        shot(a, "01b-analyzer-bottom")
     }
 
     @Test
@@ -107,5 +116,7 @@ class AnalyzerShotsTest {
         val a = Robolectric.buildActivity(com.mersad.gold.ui.VerdictActivity::class.java, i).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
         shot(a, "02-verdict")
+        scrollToBottom(a)
+        shot(a, "02b-verdict-bottom")
     }
 }
