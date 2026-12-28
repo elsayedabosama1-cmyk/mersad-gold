@@ -31,7 +31,9 @@ class AnalyzerActivity : BaseActivity() {
 
     private lateinit var body: LinearLayout
     private var snap: Snapshot? = null
-    private var karat = 21
+    // 18 هو العيار الوحيد اللي عنده نطاق سوق منشور في التطبيق (karat18-range.json)،
+    // فالشاشة بتفتح عليه عشان الحكم يبقى حقيقي من أول نظرة.
+    private var karat = 18
     private var kind: InvoiceAnalyzer.Kind = InvoiceAnalyzer.Kind.WORKED
     private var kindName = "مشغول"
 
