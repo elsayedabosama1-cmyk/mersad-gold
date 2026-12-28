@@ -24,14 +24,21 @@
             android:exported="false"
             android:process=":crash" />
 
+        <!-- 3.6.0: المحلل هو الشاشة الأولى، مش زرار جوه تطبيق أسعار. -->
         <activity
-            android:name=".ui.HomeActivity"
+            android:name=".ui.AnalyzerActivity"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity android:name=".ui.VerdictActivity" android:exported="false" />
+
+        <activity
+            android:name=".ui.HomeActivity"
+            android:exported="false" />
 
         <activity android:name=".ui.PricesActivity" android:exported="false" />
         <activity android:name=".ui.SilverActivity" android:exported="false" />

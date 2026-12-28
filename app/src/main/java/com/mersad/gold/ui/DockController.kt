@@ -26,8 +26,8 @@ class DockController(
     private class Item(val key: String, val label: String, val icon: Int, val target: Class<*>)
 
     private val items = listOf(
+        Item("analyzer", "المحلل", R.drawable.ic_eye_gold, AnalyzerActivity::class.java),
         Item("prices", "الأسعار", R.drawable.chart_column, PricesActivity::class.java),
-        Item("history", "السجل", R.drawable.clock_arrow_down, HistoryActivity::class.java),
         Item("wallet", "محفظتي", R.drawable.wallet, WalletActivity::class.java),
         Item("more", "المزيد", R.drawable.ellipsis, MoreActivity::class.java)
     )
@@ -44,7 +44,7 @@ class DockController(
         val fab = root.findViewById<View>(R.id.dockFab)
         fab.setOnClickListener { onScan() }
         fab.setOnLongClickListener { onScan(); true }
-        if (currentTab == "home") {
+        if (currentTab == "analyzer") {
             fab.setBackgroundResource(R.drawable.bg_fab_ring)
         }
     }

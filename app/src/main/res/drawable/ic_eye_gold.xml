@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- هوية 3.6.0: «عين المرصد» — العين بترصد الفاتورة، وبؤبؤها جنيه ذهب. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+
+    <!-- الرموش -->
+    <path
+        android:pathData="M24,9 L24,14"
+        android:strokeColor="#E9C87F"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M15,11 L17,15.5"
+        android:strokeColor="#E9C87F"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M33,11 L31,15.5"
+        android:strokeColor="#E9C87F"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round" />
+
+    <!-- شكل العين -->
+    <path
+        android:pathData="M6,26 C11,18 17,15 24,15 C31,15 37,18 42,26 C37,34 31,37 24,37 C17,37 11,34 6,26 Z"
+        android:strokeColor="#F7E3B0"
+        android:strokeWidth="2.4"
+        android:strokeLineJoin="round" />
+
+    <!-- القزحية -->
+    <path
+        android:pathData="M24,20 m-6.5,0 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0"
+        android:fillColor="#D9B85C" />
+    <!-- البؤبؤ -->
+    <path
+        android:pathData="M24,20 m-3,0 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0"
+        android:fillColor="#08080A" />
+</vector>

@@ -180,18 +180,18 @@ open class BaseActivity : AppCompatActivity() {
     private data class Tab(val key: String, val label: String, val target: Class<*>)
 
     private fun tabs(): List<Tab> = listOf(
-        Tab("home", "الرئيسية", HomeActivity::class.java),
-        Tab("prices", "الذهب", PricesActivity::class.java),
-        Tab("silver", "الفضة", SilverActivity::class.java),
+        Tab("analyzer", "المحلل", AnalyzerActivity::class.java),
+        Tab("prices", "الأسعار", PricesActivity::class.java),
         Tab("wallet", "محفظتي", WalletActivity::class.java),
         Tab("more", "المزيد", MoreActivity::class.java)
     )
 
     /** التبويب الحالي بيتحدد من الشاشة نفسها، مش من رقم ثابت. */
     protected open fun activeTab(): String = when (this) {
-        is HomeActivity -> "home"
+        is AnalyzerActivity -> "analyzer"
+        is HomeActivity -> "analyzer"
         is PricesActivity -> "prices"
-        is SilverActivity -> "silver"
+        is SilverActivity -> "prices"
         is WalletActivity -> "wallet"
         is MoreActivity -> "more"
         else -> ""
@@ -214,7 +214,7 @@ open class BaseActivity : AppCompatActivity() {
         val dock = layoutInflater.inflate(R.layout.include_dock, outer, false)
         outer.addView(dock)
         DockController(this, dock, activeTab()) {
-            startActivity(Intent(this, InvoiceEntryActivity::class.java))
+            startActivity(Intent(this, CaptureActivity::class.java))
         }.bind()
         return outer
     }

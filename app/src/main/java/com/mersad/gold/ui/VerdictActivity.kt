@@ -1,0 +1,175 @@
+package com.mersad.gold.ui
+
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.mersad.gold.R
+import com.mersad.gold.analyzer.InvoiceAnalyzer
+import java.math.BigDecimal
+
+/**
+ * شاشة النتيجة: حكم واحد بالكلام، مؤشر على نطاق السوق، تفصيل الفاتورة، والفرق بالجنيه.
+ * بتستقبل أرقام المحلل من الـIntent — مفيش حساب جديد هنا، نفس نتيجة analyzeItem.
+ */
+class VerdictActivity : BaseActivity() {
+
+    private lateinit var body: LinearLayout
+
+    private fun dec(key: String): BigDecimal? =
+        intent.getStringExtra(key)?.takeIf { it.isNotBlank() }?.let {
+            runCatching { BigDecimal(it) }.getOrNull()
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        body = scrollRoot()
+        render()
+    }
+
+    private fun render() {
+        val karat = intent.getStringExtra("karat") ?: "—"
+        val kind = intent.getStringExtra("kind") ?: "—"
+        val weight = dec("weight")
+        val gramPrice = dec("gramPrice")
+        val workPerGram = dec("workPerGram")
+        val rangeMin = dec("rangeMin")
+        val rangeMax = dec("rangeMax")
+        val metalValue = dec("metalValue")
+        val workTotal = dec("workTotal")
+        val total = dec("total")
+        val verdict = runCatching {
+            InvoiceAnalyzer.RangeVerdict.valueOf(intent.getStringExtra("verdict") ?: "")
+        }.getOrNull()
+
+        header(karat, kind)
+
+        // — كارت الحكم —
+        val hero = LinearLayout(this)
+        hero.orientation = LinearLayout.VERTICAL
+        hero.gravity = Gravity.CENTER_HORIZONTAL
+        hero.setBackgroundResource(R.drawable.bg_hero)
+        hero.setPadding(dp(16), dp(16), dp(16), dp(16))
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(12)
+        body.addView(hero, lp)
+
+        val verdictText = TextView(this)
+        verdictText.text = when (verdict) {
+            InvoiceAnalyzer.RangeVerdict.ABOVE -> "أعلى من السوق"
+            InvoiceAnalyzer.RangeVerdict.BELOW -> "أقل من السوق"
+            InvoiceAnalyzer.RangeVerdict.IN_RANGE -> "سعر عادل"
+            null -> "مفيش نطاق منشور"
+        }
+        verdictText.textSize = 28f
+        verdictText.setTypeface(null, Typeface.BOLD)
+        verdictText.setTextColor(
+            when (verdict) {
+                InvoiceAnalyzer.RangeVerdict.ABOVE -> col(R.color.state_warn)
+                InvoiceAnalyzer.RangeVerdict.BELOW, InvoiceAnalyzer.RangeVerdict.IN_RANGE -> col(R.color.state_ok)
+                null -> col(R.color.gold_100)
+            }
+        )
+        verdictText.gravity = Gravity.CENTER
+        hero.addView(verdictText)
+
+        val gauge = RangeGauge(this)
+        gauge.rangeMin = rangeMin?.toFloat() ?: 0f
+        gauge.rangeMax = rangeMax?.toFloat() ?: 0f
+        gauge.value = workPerGram?.toFloat() ?: 0f
+        val lpGauge = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(150))
+        lpGauge.topMargin = dp(10)
+        hero.addView(gauge, lpGauge)
+
+        val bigNumber = TextView(this)
+        bigNumber.text = (workPerGram?.let { show(it) } ?: "—") + " ج/جم"
+        bigNumber.textSize = 24f
+        bigNumber.setTypeface(null, Typeface.BOLD)
+        bigNumber.setTextColor(col(R.color.gold_100))
+        bigNumber.gravity = Gravity.CENTER
+        hero.addView(bigNumber)
+
+        val rangeLine = TextView(this)
+        rangeLine.text = "نطاق العيار " + karat + " · " + kind + ": " +
+            (rangeMin?.let { show(it) } ?: "—") + " إلى " + (rangeMax?.let { show(it) } ?: "—") + " ج/جم"
+        rangeLine.textSize = 12f
+        rangeLine.setTextColor(col(R.color.text_secondary))
+        rangeLine.gravity = Gravity.CENTER
+        rangeLine.setPadding(0, dp(6), 0, 0)
+        hero.addView(rangeLine)
+
+        // — تفصيل الفاتورة —
+        val detail = addCard(body, "تفصيل الفاتورة")
+        addRow(detail, "الوزن الصافي", (weight?.let { show(it) } ?: "—") + " جم")
+        addRow(detail, "سعر الجرام", (gramPrice?.let { show(it) } ?: "—") + " ج/جم")
+        addRow(detail, "قيمة الذهب", (metalValue?.let { show(it) + " ج.م" } ?: "—"))
+        addRow(detail, "المصنعية", (workTotal?.let { show(it) + " ج.م" } ?: "—"))
+        addDivider(detail)
+        addRow(detail, "الإجمالي العادل", (total?.let { show(it) + " ج.م" } ?: "—"), col(R.color.gold_100))
+
+        // — الفرق اللي تفاصل عليه —
+        val diff = when (verdict) {
+            InvoiceAnalyzer.RangeVerdict.ABOVE -> {
+                val over = workPerGram!! - (rangeMax ?: workPerGram)
+                (weight ?: BigDecimal.ZERO).multiply(over)
+            }
+            InvoiceAnalyzer.RangeVerdict.BELOW -> {
+                val under = (rangeMin ?: workPerGram!!) - workPerGram!!
+                (weight ?: BigDecimal.ZERO).multiply(under).negate()
+            }
+            else -> null
+        }
+        if (diff != null && diff.signum() != 0) {
+            val card = addCard(body, if (diff.signum() > 0) "فرق لصالحك" else "الفرق لصالح التاجر")
+            val sentence = if (diff.signum() > 0)
+                "لو نزّل المصنعية لحد أعلى حد في النطاق، توفّر " + show(diff) + " ج.م على الفاتورة دي."
+            else
+                "المصنعية اللي طالبها أقل من أقل حد في النطاق بـ " + show(diff.abs()) + " ج.م — راجع إن كان فيه حاجة ناقصة."
+            addParagraph(card, sentence, if (diff.signum() > 0) col(R.color.state_ok) else col(R.color.state_warn))
+        }
+
+        // — أزرار —
+        addButton(body, "حلّل فاتورة تانية", primary = true, gradient = true) { finish() }
+        addButton(body, "محفظتي") { startActivity(Intent(this, WalletActivity::class.java)) }
+        addButton(body, "الأسعار") { startActivity(Intent(this, PricesActivity::class.java)) }
+
+        val note = TextView(this)
+        note.text = "الحكم على المصنعية والسعر المنشور، مش على العيار ولا الدمغة. الأرقام من ملف الأسعار الموحّد."
+        note.textSize = 10.5f
+        note.setTextColor(col(R.color.text_muted))
+        note.gravity = Gravity.CENTER
+        note.setPadding(dp(6), dp(12), dp(6), 0)
+        body.addView(note)
+    }
+
+    private fun header(karat: String, kind: String) {
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        row.gravity = Gravity.CENTER_VERTICAL
+        val back = TextView(this)
+        back.text = "→"
+        back.textSize = 22f
+        back.setTextColor(col(R.color.text_secondary))
+        back.setPadding(0, 0, dp(12), 0)
+        back.setOnClickListener { finish() }
+        row.addView(back)
+        val titles = LinearLayout(this)
+        titles.orientation = LinearLayout.VERTICAL
+        val t = TextView(this)
+        t.text = "نتيجة التحليل"
+        t.textSize = 18f
+        t.setTypeface(null, Typeface.BOLD)
+        t.setTextColor(col(R.color.text_primary))
+        titles.addView(t)
+        val s = TextView(this)
+        s.text = "عيار " + karat + " · " + kind
+        s.textSize = 11f
+        s.setTextColor(col(R.color.text_secondary))
+        titles.addView(s)
+        row.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        body.addView(row)
+    }
+}
