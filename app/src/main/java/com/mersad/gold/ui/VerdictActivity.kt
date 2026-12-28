@@ -125,7 +125,9 @@ class VerdictActivity : BaseActivity() {
             }
         } else null
         if (diff != null && diff.signum() != 0) {
-            val card = addCard(body, if (diff.signum() > 0) "فرق لصالحك" else "الفرق لصالح التاجر")
+            // فوق النطاق: الفرق اللي تقدر تفاصل عليه. تحت النطاق: مش «لصالح التاجر» —
+            // الأرخص في صالح المشتري، بس غالبًا معناه حاجة ناقصة (دمغة/ضريبة).
+            val card = addCard(body, if (diff.signum() > 0) "فرق لصالحك" else "أقل من النطاق")
             val sentence = if (diff.signum() > 0)
                 "لو نزّل المصنعية لحد أعلى حد في النطاق، توفّر " + show(diff) + " ج.م على الفاتورة دي."
             else
