@@ -93,6 +93,10 @@ class AnalyzerShotsTest {
         edits.getOrNull(0)?.setText("4")
         edits.getOrNull(1)?.setText("140")
         shadowOf(Looper.getMainLooper()).idle()
+        val sv = collect(a.window.decorView, android.widget.ScrollView::class.java).firstOrNull()
+        val dock = collect(a.window.decorView, android.view.ViewGroup::class.java)
+            .firstOrNull { it.id == R.id.dockBar }
+        println("GEOM decor=${a.window.decorView.height} scroll=${sv?.height} scrollBottom=${sv?.bottom} dockTop=${dock?.let { d -> val loc = IntArray(2); d.getLocationInWindow(loc); loc[1] }} dockH=${dock?.height}")
         shot(a, "01-analyzer")
         scrollToBottom(a)
         shot(a, "01b-analyzer-bottom")
