@@ -499,7 +499,8 @@ class ReviewActivity : BaseActivity() {
     private fun buildFooter(): View {
         footer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(8), dp(18), dp(16))
+            // 24dp من تحت: آخر سطر في الفوتر مايتغطاش بحافة الدوك.
+            setPadding(dp(18), dp(8), dp(18), dp(24))
         }
         reason = TextView(this).apply {
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size(R.dimen.text_caption))
