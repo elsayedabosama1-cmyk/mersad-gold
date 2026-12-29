@@ -459,6 +459,8 @@ class AnalyzerActivity : BaseActivity() {
         i.putExtra("verdict", r.rangeVerdict?.name ?: "")
         i.putExtra("metalValue", r.metalValue?.toPlainString() ?: "")
         i.putExtra("workTotal", r.workmanship?.toPlainString() ?: "")
+        i.putExtra("hallmark", r.hallmark?.toPlainString() ?: "")
+        i.putExtra("vat", r.vat?.toPlainString() ?: "")
         i.putExtra("total", r.total?.toPlainString() ?: "")
         startActivity(i)
     }

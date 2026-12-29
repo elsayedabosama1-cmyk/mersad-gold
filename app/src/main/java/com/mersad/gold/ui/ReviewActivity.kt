@@ -346,11 +346,14 @@ class ReviewActivity : BaseActivity() {
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size(R.dimen.text_body))
             setTextColor(col(R.color.text_secondary))
         })
-        if (row.sub.isNotEmpty()) {
+        // خانة فاضية = «محتاج إدخال» بلون تحذيري، مش «—» غامضة ومش قيمة مزيفة.
+        val missing = values[row.key].isNullOrBlank()
+        val subText = if (missing) "محتاج إدخال" else row.sub
+        if (subText.isNotEmpty()) {
             labelBox.addView(TextView(this).apply {
-                text = row.sub
+                text = subText
                 setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size(R.dimen.text_nano))
-                setTextColor(col(R.color.text_tertiary))
+                setTextColor(col(if (missing) R.color.state_warn else R.color.text_tertiary))
             })
         }
         holder.addView(labelBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -399,6 +402,37 @@ class ReviewActivity : BaseActivity() {
             setBackgroundColor(col(R.color.outline_variant))
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
 
+        val work = decimal(values["workmanship"])
+        val perGram = workPerGram()
+        val pct = workPercent(price)
+        appCard.addView(appRow(
+            label = "المصنعية",
+            sub = if (perGram != null || pct != null)
+                (perGram?.let { "= ${money.format(it)} ج/جم" } ?: "") +
+                    (if (perGram != null && pct != null) " · " else "") +
+                    (pct?.let { "نسبة المصنعية $it٪" } ?: "")
+            else "لسه مش متحددة",
+            value = work?.let { money.format(it) } ?: "—",
+            big = false,
+            locked = true
+        ))
+        appCard.addView(appRow(
+            label = "الدمغة",
+            sub = if (decimal(values["stamp"]) != null) "المكتوبة في الفاتورة" else "تلقائي: ١٫٥ ج/جم × الوزن",
+            value = hallmarkAmount(price)?.let { money.format(it) } ?: "—",
+            big = false,
+            locked = true
+        ))
+        appCard.addView(appRow(
+            label = "الضريبة",
+            sub = if (decimal(values["tax"]) != null) "المكتوبة في الفاتورة" else "تلقائي: ١٤٪ من المصنعية",
+            value = vatAmount(price)?.let { money.format(it) } ?: "—",
+            big = false,
+            locked = true
+        ))
+        appCard.addView(View(this).apply {
+            setBackgroundColor(col(R.color.outline_variant))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)))
         val total = computedTotal(price)
         appCard.addView(appRow(
             label = "الإجمالي المطلوب للمقارنة",
@@ -510,13 +544,55 @@ class ReviewActivity : BaseActivity() {
     private fun updatedLabel(): String =
         runCatching { PricesRepository(this).cached()?.updatedLabel }.getOrNull() ?: "—"
 
-    private fun computedTotal(price: BigDecimal?): BigDecimal? {
+    /**
+     * الدمغة والضريبة زي v3.5.0 بالظبط: الدمغة ١٫٥ ج/جم للمشغول (٠٫٠٢ للسبيكة)
+     * والضريبة ١٤٪ من المصنعية — بتتحسب تلقائي لو المستخدم ساب الخانة فاضية،
+     * وبقيمته لو كتبها.
+     */
+    private val hallmarkPerGram = BigDecimal("1.5")
+    private val vatRate = BigDecimal("0.14")
+
+    private fun metalValue(price: BigDecimal?): BigDecimal? {
         val weight = decimal(values["weight"]) ?: return null
         if (price == null || weight.signum() <= 0) return null
-        var total = price.multiply(weight)
-        listOf("workmanship", "stamp", "tax").forEach { key ->
-            decimal(values[key])?.let { total = total.add(it) }
-        }
+        return price.multiply(weight)
+    }
+
+    private fun hallmarkAmount(price: BigDecimal?): BigDecimal? {
+        decimal(values["stamp"])?.let { return it }
+        val weight = decimal(values["weight"]) ?: return null
+        if (price == null || weight.signum() <= 0) return null
+        return hallmarkPerGram.multiply(weight)
+    }
+
+    private fun vatAmount(price: BigDecimal?): BigDecimal? {
+        decimal(values["tax"])?.let { return it }
+        val work = decimal(values["workmanship"]) ?: return null
+        return work.multiply(vatRate)
+    }
+
+    /** المصنعية للجرام = إجمالي المصنعية ÷ الوزن. */
+    private fun workPerGram(): BigDecimal? {
+        val work = decimal(values["workmanship"]) ?: return null
+        val weight = decimal(values["weight"]) ?: return null
+        if (weight.signum() <= 0) return null
+        return work.divide(weight, 2, java.math.RoundingMode.HALF_UP)
+    }
+
+    /** نسبة المصنعية ٪ = المصنعية ÷ قيمة الذهب × ١٠٠ — منزلة عشرية واحدة. */
+    private fun workPercent(price: BigDecimal?): BigDecimal? {
+        val work = decimal(values["workmanship"]) ?: return null
+        val metal = metalValue(price) ?: return null
+        if (metal.signum() <= 0) return null
+        return work.multiply(BigDecimal(100)).divide(metal, 1, java.math.RoundingMode.HALF_UP)
+    }
+
+    private fun computedTotal(price: BigDecimal?): BigDecimal? {
+        val metal = metalValue(price) ?: return null
+        var total = metal
+        decimal(values["workmanship"])?.let { total = total.add(it) }
+        hallmarkAmount(price)?.let { total = total.add(it) }
+        vatAmount(price)?.let { total = total.add(it) }
         return total
     }
 

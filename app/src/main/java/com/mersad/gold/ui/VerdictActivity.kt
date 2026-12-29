@@ -106,7 +106,14 @@ class VerdictActivity : BaseActivity() {
         addRow(detail, "الوزن الصافي", (weight?.let { show(it) } ?: "—") + " جم")
         addRow(detail, "سعر الجرام", (gramPrice?.let { show(it) } ?: "—") + " ج/جم")
         addRow(detail, "قيمة الذهب", (metalValue?.let { show(it) + " ج.م" } ?: "—"))
+        val hallmark = dec("hallmark")
+        val vat = dec("vat")
+        val pct = if (workTotal != null && metalValue != null && metalValue.signum() > 0)
+            workTotal.multiply(BigDecimal(100)).divide(metalValue, 1, java.math.RoundingMode.HALF_UP) else null
         addRow(detail, "المصنعية", (workTotal?.let { show(it) + " ج.م" } ?: "—"))
+        addRow(detail, "نسبة المصنعية", if (pct != null) "$pct٪" else "—", col(R.color.gold_100))
+        if (hallmark != null) addRow(detail, "الدمغة", show(hallmark) + " ج.م")
+        if (vat != null) addRow(detail, "الضريبة", show(vat) + " ج.م")
         addDivider(detail)
         addRow(detail, "الإجمالي العادل", (total?.let { show(it) + " ج.م" } ?: "—"), col(R.color.gold_100))
 
