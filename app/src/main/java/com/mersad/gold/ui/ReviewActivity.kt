@@ -134,7 +134,8 @@ class ReviewActivity : BaseActivity() {
         val scroll = ScrollView(this)
         body = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), 0, dp(18), dp(16))
+            // 28dp من تحت: آخر سطر مايتقطعش عند حافة الفوتر الثابت.
+            setPadding(dp(18), 0, dp(18), dp(28))
         }
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))

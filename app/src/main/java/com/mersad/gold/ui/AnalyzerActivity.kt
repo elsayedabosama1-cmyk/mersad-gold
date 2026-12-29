@@ -91,7 +91,7 @@ class AnalyzerActivity : BaseActivity() {
         name.setTextColor(col(R.color.text_primary))
         titles.addView(name)
         val tag = TextView(this)
-        tag.text = "محلل الفواتير"
+        tag.text = "محلل مصنعيات الذهب"
         tag.textSize = 11f
         tag.setTextColor(col(R.color.text_secondary))
         titles.addView(tag)

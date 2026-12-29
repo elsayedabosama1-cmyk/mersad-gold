@@ -86,7 +86,8 @@ class NavigationTest {
             .filter { (it.contentDescription?.toString() ?: "").startsWith("تبويب ") }
         val names = tabs.map { it.contentDescription.toString().removePrefix("تبويب ") }
         assertTrue("الدوك لازم يبقى فيه ٤ تابات (الرئيسية مش تاب)، لقيت $names", tabs.size == 4)
-        assertTrue("التابات: $names", names.containsAll(listOf("الأسعار", "السجل", "محفظتي", "المزيد")))
+        // 3.6.x: الترتيب بقى المحلل · الأسعار · محفظتي · المزيد (المحلل هو الشاشة الأولى).
+        assertTrue("التابات: $names", names.containsAll(listOf("المحلل", "الأسعار", "محفظتي", "المزيد")))
         val fab = collect(a.window.decorView, android.view.View::class.java)
             .firstOrNull { (it.contentDescription?.toString() ?: "").startsWith("امسح فاتورة") }
         assertNotNull("زر المسح الناتئ مش موجود في الدوك", fab)
@@ -103,7 +104,7 @@ class NavigationTest {
         val next = org.robolectric.Shadows.shadowOf(a).nextStartedActivity
         assertNotNull("الضغط على زر المسح مفتحش شاشة", next)
         assertTrue("زر المسح فتح " + next!!.component?.className,
-            next.component?.className == com.mersad.gold.ui.InvoiceEntryActivity::class.java.name)
+            next.component?.className == com.mersad.gold.ui.CaptureActivity::class.java.name)
     }
 
     private fun assertTrue(msg: String, cond: Boolean) = org.junit.Assert.assertTrue(msg, cond)
