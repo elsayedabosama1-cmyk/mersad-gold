@@ -6,6 +6,9 @@ import android.graphics.Matrix
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.text.InputType
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.view.Gravity
 import android.view.ScaleGestureDetector
 import android.view.View
@@ -532,6 +535,11 @@ class ReviewActivity : BaseActivity() {
             showKaratSheet()
             return
         }
+        // «الصنف» نص عربي حر — مش رقم. لوحة الأرقام كانت بتفتح عليه وده غلط.
+        if (key == "item") {
+            showItemEditor()
+            return
+        }
         activeKey = key
         typed = StringBuilder(values[key].orEmpty())
         keypadTitle.text = "بتعدّل ${row.label}"
@@ -540,6 +548,28 @@ class ReviewActivity : BaseActivity() {
         keypad.visibility = View.VISIBLE
         footer.visibility = View.INVISIBLE
         renderRows()
+    }
+
+    /** حقل الصنف: نص عربي حر، اختياري، بكيبورد الجهاز العادي — مفيش تحقق رقمي عليه. */
+    private fun showItemEditor() {
+        val input = EditText(this).apply {
+            setText(values["item"].orEmpty())
+            hint = "مثال: خاتم، سلسلة، سبيكة"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            setSingleLine(true)
+            setTextColor(col(R.color.text_primary))
+            setHintTextColor(col(R.color.text_tertiary))
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("الصنف (اختياري)")
+            .setView(input)
+            .setPositiveButton("تم") { _, _ -> applyValue("item", input.text.toString()) }
+            .setNegativeButton("إلغاء", null)
+            .create()
+        dialog.setOnShowListener { input.requestFocus() }
+        dialog.show()
     }
 
     private fun closeKeypad() {

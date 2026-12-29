@@ -126,4 +126,17 @@ class AnalyzerShotsTest {
         scrollToBottom(v)
         shot(v, "02b-verdict-bottom")
     }
+
+    @Test
+    fun reviewScreen() {
+        seedPrices()
+        val i = Intent(ApplicationProvider.getApplicationContext(), com.mersad.gold.ui.ReviewActivity::class.java)
+        i.putExtra(com.mersad.gold.ui.CaptureActivity.EXTRA_RAW_TEXT, "خاتم عيار 21 وزن 4.5 جرام مصنعية 700")
+        val a = Robolectric.buildActivity(com.mersad.gold.ui.ReviewActivity::class.java, i).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        // الصنف بيتكتب نص عربي حر — بنحطه زي ما المستخدم بيكتبه.
+        (a as? com.mersad.gold.ui.ReviewActivity)?.applyValue("item", "خاتم")
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(a, "03-review")
+    }
 }
