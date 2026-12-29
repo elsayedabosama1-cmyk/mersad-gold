@@ -346,9 +346,20 @@ class ReviewActivity : BaseActivity() {
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size(R.dimen.text_body))
             setTextColor(col(R.color.text_secondary))
         })
-        // خانة فاضية = «محتاج إدخال» بلون تحذيري، مش «—» غامضة ومش قيمة مزيفة.
-        val missing = values[row.key].isNullOrBlank()
-        val subText = if (missing) "محتاج إدخال" else row.sub
+        // الدمغة والضريبة ليهم قيمة تلقائية (زي v3.5.0) — بتتعرض «تلقائي» بدل «محتاج إدخال».
+        val price = gramPrice(values["karat"]?.toIntOrNull())
+        val auto = when (row.key) {
+            "stamp" -> hallmarkAmount(price)
+            "tax" -> vatAmount(price)
+            else -> null
+        }
+        val blank = values[row.key].isNullOrBlank()
+        val missing = blank && auto == null
+        val subText = when {
+            missing -> "محتاج إدخال"
+            blank && auto != null -> "تلقائي — مش مكتوبة في الفاتورة"
+            else -> row.sub
+        }
         if (subText.isNotEmpty()) {
             labelBox.addView(TextView(this).apply {
                 text = subText
@@ -359,13 +370,13 @@ class ReviewActivity : BaseActivity() {
         holder.addView(labelBox, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         val value = TextView(this).apply {
-            text = displayValue(row.key)
+            text = if (blank && auto != null) money.format(auto) else displayValue(row.key)
             setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size(R.dimen.text_button))
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             gravity = Gravity.END
             setTextColor(
                 when {
-                    values[row.key].isNullOrBlank() -> col(R.color.state_warn)
+                    blank && auto == null -> col(R.color.state_warn)
                     activeKey == row.key -> col(R.color.gold_100)
                     else -> col(R.color.text_on_card)
                 }
