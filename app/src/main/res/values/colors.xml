@@ -3,16 +3,16 @@
 <resources>
 
     <!-- ===== الخلفيات والأسطح ===== -->
-    <color name="bg_base">#FF08080A</color>
-    <color name="surface_card_top">#FF141317</color>
-    <color name="surface_card_bottom">#FF100F12</color>
-    <color name="surface_row_top">#FF121116</color>
-    <color name="surface_row_bottom">#FF0E0D10</color>
-    <color name="surface_hero_top">#FF1C1812</color>
-    <color name="surface_hero_mid">#FF12100D</color>
-    <color name="surface_hero_bottom">#FF0C0B09</color>
-    <color name="surface_dock_top">#F7141317</color>
-    <color name="surface_dock_bottom">#FA0B0A0C</color>
+    <color name="bg_base">#FF0B1220</color>
+    <color name="surface_card_top">#FF131C2E</color>
+    <color name="surface_card_bottom">#FF0F1728</color>
+    <color name="surface_row_top">#FF131C2E</color>
+    <color name="surface_row_bottom">#FF0F1728</color>
+    <color name="surface_hero_top">#FF182742</color>
+    <color name="surface_hero_mid">#FF121C2E</color>
+    <color name="surface_hero_bottom">#FF0B1220</color>
+    <color name="surface_dock_top">#F7131C2E</color>
+    <color name="surface_dock_bottom">#FA0B1220</color>
     <color name="surface_chip">#07FFFFFF</color>
     <color name="surface_icon">#0DFFFFFF</color>
     <color name="surface_icon_alt">#0AFFFFFF</color>
@@ -33,18 +33,18 @@
     <color name="border_gold">#4DD6A854</color>
     <color name="border_gold_soft">#38D6A854</color>
     <color name="border_gold_faint">#1FD6A854</color>
-    <color name="border_hair">#12FFFFFF</color>
-    <color name="border_hair_soft">#0FFFFFFF</color>
-    <color name="border_hair_strong">#14FFFFFF</color>
+    <color name="border_hair">#FF1E2A3F</color>
+    <color name="border_hair_soft">#FF182338</color>
+    <color name="border_hair_strong">#FF26334A</color>
 
     <!-- ===== النصوص ===== -->
-    <color name="text_primary">#FFF4F1EA</color>
-    <color name="text_title">#FFEFE8D8</color>
-    <color name="text_on_card">#FFEDE6D6</color>
-    <color name="text_secondary">#FFA9A296</color>
-    <color name="text_tertiary">#FF8C857A</color>
-    <color name="text_muted">#FF8E8779</color>
-    <color name="text_disabled">#FF7E776B</color>
+    <color name="text_primary">#FFE8EEF7</color>
+    <color name="text_title">#FFF2F6FB</color>
+    <color name="text_on_card">#FFE3EAF5</color>
+    <color name="text_secondary">#FF93A3B8</color>
+    <color name="text_tertiary">#FF7E8CA1</color>
+    <color name="text_muted">#FF7E8CA1</color>
+    <color name="text_disabled">#FF5C6A80</color>
 
     <!-- ===== الحالات ===== -->
     <color name="state_ok">#FF4FD08A</color>
@@ -57,25 +57,25 @@
     <color name="state_danger_border">#47FF6B5A</color>
 
     <!-- ===== إضافات v3: حدود وأسطح وحالات لازمة لمكوّنات Material ===== -->
-    <color name="outline">#33FFFFFF</color>
-    <color name="outline_variant">#12FFFFFF</color>
+    <color name="outline">#FF1E2A3F</color>
+    <color name="outline_variant">#FF182338</color>
     <color name="on_error">#FF1A0A06</color>
-    <color name="surface_container_lowest">#FF0B0A0C</color>
-    <color name="surface_container_low">#FF0E0D10</color>
-    <color name="surface_container">#FF121116</color>
-    <color name="surface_container_high">#FF141317</color>
-    <color name="surface_container_highest">#FF1A1712</color>
-    <color name="surface_bright">#FF1F1B14</color>
-    <color name="surface_dim">#FF08080A</color>
+    <color name="surface_container_lowest">#FF0B1220</color>
+    <color name="surface_container_low">#FF0F1728</color>
+    <color name="surface_container">#FF131C2E</color>
+    <color name="surface_container_high">#FF182742</color>
+    <color name="surface_container_highest">#FF1B2942</color>
+    <color name="surface_bright">#FF22334F</color>
+    <color name="surface_dim">#FF0B1220</color>
     <!-- مش مستخدمة في الثيم: أتربيوتسها مش موجودة في Material 1.11.0 (شوف tokens.md البند 12).
          سايبينها معرّفة عشان لما نرقّي Material تبقى جاهزة. -->
-    <color name="inverse_surface">#FFF4F1EA</color>
-    <color name="inverse_on_surface">#FF08080A</color>
+    <color name="inverse_surface">#FFE8EEF7</color>
+    <color name="inverse_on_surface">#FF0B1220</color>
     <color name="inverse_primary">#FF8B6508</color>
     <color name="scrim">#FF000000</color>
 
     <!-- ===== أزرار: حالات ===== -->
-    <color name="state_disabled_bg">#FF1B1A1E</color>
+    <color name="state_disabled_bg">#FF1A2436</color>
     <color name="state_disabled_text">#FF7E776B</color>
     <color name="ripple_gold">#33FFFFFF</color>
 
@@ -108,13 +108,19 @@
 
     <color name="camera_bg">#FF0A0C0D</color>
 
-    <color name="glass_scrim">#9E0C0C0E</color>
+    <color name="glass_scrim">#9E0B1220</color>
 
     <color name="glass_stroke">#24FFFFFF</color>
 
     <color name="row_focus">#0FE9C87F</color>
 
-    <color name="scrim_top">#D908080A</color>
+    <color name="scrim_top">#D90B1220</color>
 
-    <color name="scrim_bottom">#F508080A</color>
+    <color name="scrim_bottom">#F50B1220</color>
+
+    <!-- ===== أكسنت أزرق (التصميم المعتمد) ===== -->
+    <color name="accent">#FF0484C1</color>
+    <color name="accent_light">#FF45B8EB</color>
+    <color name="accent_soft">#330484C1</color>
+    <color name="on_accent">#FFFFFFFF</color>
 </resources>
