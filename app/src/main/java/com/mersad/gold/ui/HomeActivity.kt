@@ -143,10 +143,28 @@ class HomeActivity : BaseActivity() {
         header(snap)
         updateCard(body)
         hero()
+        analyzeButton(body)
         lastAnalysis()
         beforeBuy()
         todayPrices(snap)
         sourceLine(snap)
+    }
+
+    /** زر المحلل: التصميم المعتمد شال تاب المحلل، فبقى زر كبير واضح على الرئيسية. */
+    private fun analyzeButton(body: LinearLayout) {
+        val b = com.google.android.material.button.MaterialButton(this).apply {
+            text = "تحليل فاتورة الذهب"
+            isAllCaps = false
+            cornerRadius = dp(14).toFloat()
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            backgroundTintList = androidx.core.content.ContextCompat.getColorStateList(this@HomeActivity, R.color.accent)
+            setTextColor(col(R.color.on_accent))
+            setOnClickListener { startActivity(android.content.Intent(this@HomeActivity, AnalyzerActivity::class.java)) }
+        }
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52))
+        lp.topMargin = dp(12)
+        body.addView(b, lp)
     }
 
     /** هيدر 44dp: الشعار والاسم يمين، وتشيب آخر تحديث يسار. */

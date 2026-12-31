@@ -190,12 +190,13 @@ open class BaseActivity : AppCompatActivity() {
 
     /** التبويب الحالي بيتحدد من الشاشة نفسها، مش من رقم ثابت. */
     protected open fun activeTab(): String = when (this) {
-        is AnalyzerActivity -> "analyzer"
-        is HomeActivity -> "analyzer"
+        is HomeActivity -> "home"
+        is AnalyzerActivity -> "home"
         is PricesActivity -> "prices"
         is SilverActivity -> "prices"
-        is WalletActivity -> "wallet"
-        is MoreActivity -> "more"
+        is AlertsActivity -> "alerts"
+        is CalculatorActivity -> "calc"
+        is SettingsActivity -> "settings"
         else -> ""
     }
 

@@ -26,29 +26,19 @@ class DockController(
     private class Item(val key: String, val label: String, val icon: Int, val target: Class<*>)
 
     private val items = listOf(
-        Item("analyzer", "المحلل", R.drawable.ic_eye_gold, AnalyzerActivity::class.java),
+        Item("home", "الرئيسية", R.drawable.ic_home, HomeActivity::class.java),
         Item("prices", "الأسعار", R.drawable.chart_column, PricesActivity::class.java),
-        Item("wallet", "محفظتي", R.drawable.wallet, WalletActivity::class.java),
-        Item("more", "المزيد", R.drawable.ellipsis, MoreActivity::class.java)
+        Item("alerts", "التنبيهات", R.drawable.ic_bell, AlertsActivity::class.java),
+        Item("calc", "الحاسبة", R.drawable.ic_calculator, CalculatorActivity::class.java),
+        Item("settings", "الإعدادات", R.drawable.ic_gear, SettingsActivity::class.java)
     )
 
     fun bind() {
         val tabs = root.findViewById<LinearLayout>(R.id.dockTabs)
         tabs.removeAllViews()
-        // خمس خانات: التالتة فاضية مكان الزر الناتئ.
-        items.forEachIndexed { index, item ->
-            if (index == 2) tabs.addView(spacer())
-            tabs.addView(tabView(item))
-        }
-
-        val fab = root.findViewById<View>(R.id.dockFab)
-        fab.setOnClickListener { onScan() }
-        fab.setOnLongClickListener { onScan(); true }
-        if (currentTab == "analyzer") {
-            fab.setBackgroundResource(R.drawable.bg_fab_ring)
-        }
-        // الزر ثابت في كل الشاشات. كان بارز 24dp فوق الشريط فكان بيغطي خانات
-        // الإدخال في شاشة المحلل؛ دلوقتي جوه الشريط نفسه فمش بيغطي أي حاجة.
+        items.forEach { tabs.addView(tabView(it)) }
+        // الزر الناتئ مكانش في التصميم المعتمد: الشريط خمس تابات متساوية.
+        root.findViewById<View>(R.id.dockFab)?.visibility = View.GONE
     }
 
     private fun col(res: Int): Int = ContextCompat.getColor(activity, res)
@@ -70,7 +60,7 @@ class DockController(
 
         val icon = ImageView(activity)
         icon.setImageResource(item.icon)
-        icon.setColorFilter(col(if (active) R.color.gold_text else R.color.text_secondary))
+        icon.setColorFilter(col(if (active) R.color.accent_light else R.color.text_secondary))
         box.addView(icon, LinearLayout.LayoutParams(dp(22), dp(22)))
 
         val label = TextView(activity)
@@ -78,7 +68,7 @@ class DockController(
         label.contentDescription = "تبويب " + item.label
         label.textSize = 10.5f
         label.gravity = Gravity.CENTER
-        label.setTextColor(col(if (active) R.color.gold_text else R.color.text_secondary))
+        label.setTextColor(col(if (active) R.color.accent_light else R.color.text_secondary))
         if (active) label.setTypeface(null, Typeface.BOLD)
         box.addView(label)
 
