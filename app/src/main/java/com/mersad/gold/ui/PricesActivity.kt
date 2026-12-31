@@ -67,6 +67,7 @@ class PricesActivity : BaseActivity() {
             return
         }
 
+        goldSection(snap)
         statusLine(snap, result)
 
         // أقدم من ١٢ ساعة = مش سعر اللحظة
@@ -87,7 +88,6 @@ class PricesActivity : BaseActivity() {
             addParagraph(body, result.error, col(R.color.warn_text))
         }
 
-        goldSection(snap)
         addParagraph(body, "سعر الجرام بالجنيه المصري — بيع / شراء. اللي الملف مش ناشره بيتعرض «—».")
         addParagraph(body, "الأسعار استرشادية ومش نصيحة مالية، ومبتشملش المصنعية.")
         addButton(body, "تحديث") { load() }
@@ -193,13 +193,15 @@ class PricesActivity : BaseActivity() {
         name.setTextColor(col(R.color.accent_light))
         texts.addView(name)
         val value = TextView(this)
-        value.text = quote(snap.gold[key])
+        val quoteText = snap.gold[key]?.sell?.let { show(it) } ?: "—"
+        value.text = quoteText
         value.textSize = 26f
         value.setTypeface(null, android.graphics.Typeface.BOLD)
         value.setTextColor(col(R.color.text_primary))
         texts.addView(value)
         val unit = TextView(this)
-        unit.text = "جنيه"
+        val buy = snap.gold[key]?.buy?.let { show(it) }
+        unit.text = if (buy != null) "جنيه · شراء $buy" else "جنيه"
         unit.textSize = 11f
         unit.setTextColor(col(R.color.text_secondary))
         texts.addView(unit)

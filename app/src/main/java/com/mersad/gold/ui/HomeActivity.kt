@@ -143,9 +143,9 @@ class HomeActivity : BaseActivity() {
         body.removeAllViews()
         header(snap)
         designHero(snap)
+        analyzeButton(body)
         updateCard(body)
         hero()
-        analyzeButton(body)
         lastAnalysis()
         beforeBuy()
         todayPrices(snap)
@@ -225,14 +225,21 @@ class HomeActivity : BaseActivity() {
             body.addView(tv)
         }
 
+        val series = history.points().mapNotNull { it.price21 }
         val chart = TrendChart(this)
-        chart.setPoints(history.points().mapNotNull { it.price21 })
-        val chartLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(132))
-        chartLp.topMargin = dp(6)
+        chart.setPoints(series)
+        val chartLp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            if (series.size >= 2) dp(132) else dp(64)
+        )
+        chartLp.topMargin = dp(4)
         body.addView(chart, chartLp)
 
         val caption = TextView(this)
-        caption.text = "اتجاه السعر (عيار ٢١) من القراءات المسجّلة على جهازك"
+        caption.text = if (series.size >= 2)
+            "اتجاه السعر (عيار ٢١) من القراءات المسجّلة على جهازك"
+        else
+            "أول قراءة اتحفظت. الرسم هيظهر لما يكون عندك قراءتين."
         caption.textSize = 11f
         caption.gravity = Gravity.CENTER
         caption.setTextColor(col(R.color.text_muted))
