@@ -108,8 +108,8 @@ open class BaseActivity : AppCompatActivity() {
     protected fun show(v: BigDecimal?): String = if (v == null) "—" else fmtMoney(v)
 
     /** E1: عمر السعر المحفوظ بيتعرض جنب أي رقم محسوب من سعر قديم — القديم بيتوسم أحمر. */
-    protected fun priceFreshness(parent: LinearLayout, fetchedAt: Long?) {
-        val info = com.mersad.gold.prices.PriceFreshness.of(fetchedAt)
+    protected fun priceFreshness(parent: LinearLayout, snapshot: com.mersad.gold.prices.Snapshot?) {
+        val info = com.mersad.gold.prices.PriceFreshness.ofSnapshot(snapshot)
         val color = if (info.state == com.mersad.gold.prices.PriceFreshness.State.FRESH)
             col(R.color.text_secondary) else col(R.color.danger)
         addParagraph(parent, info.headline, color)

@@ -853,7 +853,7 @@ class InvoiceEntryActivity : BaseActivity() {
     /** A3: هل الأسعار المرجعية اللي بنقارن بيها مؤكدة ولا تقديرية ولا قديمة؟ */
     private fun reliability(): InvoiceAnalyzer.ReferenceReliability {
         val snap = PriceStore(this).load() ?: return InvoiceAnalyzer.ReferenceReliability.STALE
-        if (com.mersad.gold.prices.PriceFreshness.of(snap.fetchedAt).isStale) {
+        if (com.mersad.gold.prices.PriceFreshness.ofSnapshot(snap).isStale) {
             return InvoiceAnalyzer.ReferenceReliability.STALE
         }
         return if (snap.confirmed) InvoiceAnalyzer.ReferenceReliability.VERIFIED
@@ -937,7 +937,10 @@ class InvoiceEntryActivity : BaseActivity() {
             }
         }
 
-        val tot = addCard(resultsHost, "إجمالي الفاتورة")
+        // مجموع ناقص مايتقدمش كإنه المطلوب دفعه: صنف من غير إجمالي معناه الرقم اللي
+        // تحت مجموع جزئي، والفرق عن المكتوب في الفاتورة مالوش معنى أصلاً.
+        val partial = !result.payableComplete
+        val tot = addCard(resultsHost, if (partial) "مجموع جزئي — أصناف ناقصة" else "إجمالي الفاتورة")
         addRow(tot, "قيمة الذهب", show(result.metalTotal) + " ج.م")
         if (mode == Mode.BUY) {
             addRow(tot, "المصنعية", show(result.workmanshipTotal) + " ج.م")
@@ -945,9 +948,19 @@ class InvoiceEntryActivity : BaseActivity() {
             addRow(tot, "الضريبة", show(result.vatTotal) + " ج.م")
             addRow(tot, "الكاش باك المحتمل",
                 if (result.items.any { it.cashback != null }) show(result.cashbackTotal) + " ج.م" else "غير محدد / غير متاح")
-            addRow(tot, "المطلوب دفعه", show(result.payable) + " ج.م")
+            addRow(tot, if (partial) "المجموع الجزئي المحسوب" else "المطلوب دفعه", show(result.payable) + " ج.م")
         } else {
-            addRow(tot, "صافي عرض الشراء", show(result.payable) + " ج.م")
+            addRow(tot, if (partial) "المجموع الجزئي المحسوب" else "صافي عرض الشراء", show(result.payable) + " ج.م")
+        }
+        if (partial) {
+            val missing = result.items.withIndex().filter { it.value.total == null }
+                .joinToString("، ") { "صنف " + (it.index + 1) }
+            addParagraph(
+                tot,
+                "الفاتورة مش مكتملة: " + missing + " من غير إجمالي محسوب. الرقم اللي فوق " +
+                    "مجموع الأصناف المكتملة بس — مش المطلوب دفعه، ومفيش فرق نهائي يتحسب.",
+                col(R.color.danger)
+            )
         }
         result.statedInvoiceTotal?.let { stated ->
             addRow(tot, "المكتوب في الفاتورة", show(stated) + " ج.م")

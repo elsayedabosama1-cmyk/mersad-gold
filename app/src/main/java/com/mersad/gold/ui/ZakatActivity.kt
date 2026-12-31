@@ -25,7 +25,7 @@ class ZakatActivity : BaseActivity() {
         body = scrollRoot()
         addTitle(body, "حاسبة الزكاة")
         val snap = PriceStore(this).load()
-        priceFreshness(body, snap?.fetchedAt)
+        priceFreshness(body, snap)
 
         val c = addCard(body, "ذهبك وفضتك")
         val weight = field(c, "وزن الذهب بالجرام (سيبه فاضي لو مفيش)")
