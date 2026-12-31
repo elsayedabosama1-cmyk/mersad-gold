@@ -1,0 +1,81 @@
+name: release-check
+
+# فحص مسار الإصدار الموقّع **بدون نشر**: يبني APK موقّع بنفس أسرار التوقيع
+# اللي بيستخدمها release-apk.yml، ويطبع بصمة الشهادة و SHA-256 الملف،
+# ويرفع الـAPK كـartifact. مفيش Release ومفيش نشر ولا أي كتابة على المستودع.
+#
+# الغرض: نتأكد إن المفتاح اللي في الـsecrets هو نفسه المفتاح اللي المستخدمين
+# مركّبين نسخته (بصمة SIGNING.md)، قبل أي إصدار حقيقي.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sign-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle (from the wrapper)
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MERSAD_GOLD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.MERSAD_GOLD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MERSAD_GOLD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MERSAD_GOLD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!v:-}" ]; then echo "::error::السر $v مش متظبط في إعدادات المستودع."; exit 1; fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > mersad-gold-release.keystore
+          {
+            echo "storeFile=mersad-gold-release.keystore"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: Build signed release APK
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: Print the signing certificate and the APK hash
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::مفيش APK في المخرجات"; exit 1; }
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs "$APK" | tee cert.txt
+          "$BT/aapt" dump badging "$APK" | head -2
+          SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
+          echo "APK_SHA256=$SHA" >> "$GITHUB_ENV"
+          {
+            echo "### فحص التوقيع"
+            echo '```'
+            cat cert.txt
+            echo '```'
+            echo "- APK SHA-256: \`$SHA\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the signed APK as an artifact (not a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: mersad-gold-signed-check
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
