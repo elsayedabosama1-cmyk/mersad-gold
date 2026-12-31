@@ -146,6 +146,8 @@ class AnalyzerShotsTest {
         val a = Robolectric.buildActivity(com.mersad.gold.ui.HomeActivity::class.java).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
         shot(a, "10-home")
+        scrollToBottom(a)
+        shot(a, "10b-home-bottom")
     }
 
     @Test
@@ -154,6 +156,8 @@ class AnalyzerShotsTest {
         val a = Robolectric.buildActivity(com.mersad.gold.ui.PricesActivity::class.java).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
         shot(a, "11-prices")
+        scrollToBottom(a)
+        shot(a, "11b-prices-bottom")
     }
 
     @Test
@@ -162,6 +166,8 @@ class AnalyzerShotsTest {
         val a = Robolectric.buildActivity(com.mersad.gold.ui.AlertsActivity::class.java).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
         shot(a, "12-alerts")
+        scrollToBottom(a)
+        shot(a, "12b-alerts-bottom")
     }
 
     @Test
@@ -178,6 +184,8 @@ class AnalyzerShotsTest {
             .firstOrNull { it.text.toString().contains("احسب") }?.performClick()
         shadowOf(Looper.getMainLooper()).idle()
         shot(a, "13-calculator")
+        scrollToBottom(a)
+        shot(a, "13b-calculator-bottom")
     }
 
     @Test
@@ -186,5 +194,7 @@ class AnalyzerShotsTest {
         val a = Robolectric.buildActivity(com.mersad.gold.ui.SettingsActivity::class.java).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
         shot(a, "14-settings")
+        scrollToBottom(a)
+        shot(a, "14b-settings-bottom")
     }
 }
