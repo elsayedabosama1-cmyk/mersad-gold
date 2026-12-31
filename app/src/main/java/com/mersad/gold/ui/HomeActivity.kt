@@ -77,6 +77,7 @@ class HomeActivity : BaseActivity() {
         Thread {
             val result = runCatching { PricesRepository(this).load() }.getOrNull()
             val snap = result?.snapshot ?: return@Thread
+            com.mersad.gold.prices.PriceHistory(this).record(snap)
             runOnUiThread { bodyRef?.let { render(snap) } }
         }.start()
     }
@@ -141,6 +142,7 @@ class HomeActivity : BaseActivity() {
         val body = bodyRef ?: return
         body.removeAllViews()
         header(snap)
+        designHero(snap)
         updateCard(body)
         hero()
         analyzeButton(body)
@@ -148,6 +150,94 @@ class HomeActivity : BaseActivity() {
         beforeBuy()
         todayPrices(snap)
         sourceLine(snap)
+    }
+
+    /**
+     * غلاف التصميم المعتمد: صورة ذهب، وكارتي عيار ٢٤ و٢١ فوقها، ومؤشر التغير، ورسم الاتجاه.
+     * كل الأرقام من الملف المنشور، والتغير من سجل القراءات الحقيقي — مفيش رقم مُقدَّر.
+     */
+    private fun designHero(snap: Snapshot?) {
+        val body = bodyRef ?: return
+        body.clipChildren = false
+
+        val cover = android.widget.FrameLayout(this)
+        cover.setBackgroundResource(R.drawable.bg_hero)
+        val coins = ImageView(this)
+        coins.setImageResource(R.drawable.ic_coins)
+        coins.imageAlpha = 110
+        coins.contentDescription = "ذهب"
+        cover.addView(coins, android.widget.FrameLayout.LayoutParams(dp(150), dp(150), Gravity.CENTER))
+        body.addView(cover, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(168)))
+
+        val row = LinearLayout(this)
+        row.orientation = LinearLayout.HORIZONTAL
+        val rowLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        rowLp.topMargin = -dp(42)
+        rowLp.marginStart = dp(2)
+        rowLp.marginEnd = dp(2)
+        body.addView(row, rowLp)
+
+        listOf("24" to "عيار ٢٤", "21" to "عيار ٢١").forEachIndexed { index, (key, label) ->
+            val card = LinearLayout(this)
+            card.orientation = LinearLayout.VERTICAL
+            card.gravity = Gravity.CENTER
+            card.setBackgroundResource(R.drawable.bg_card)
+            card.setPadding(dp(10), dp(14), dp(10), dp(14))
+
+            val name = TextView(this)
+            name.text = label
+            name.textSize = 13f
+            name.gravity = Gravity.CENTER
+            name.setTextColor(col(R.color.gold_text))
+            card.addView(name)
+
+            val value = TextView(this)
+            value.text = snap?.gold(key)?.let { show(it) } ?: "—"
+            value.textSize = 26f
+            value.gravity = Gravity.CENTER
+            value.setTypeface(null, android.graphics.Typeface.BOLD)
+            value.setTextColor(col(R.color.text_primary))
+            card.addView(value)
+
+            val unit = TextView(this)
+            unit.text = "جنيه"
+            unit.textSize = 11f
+            unit.gravity = Gravity.CENTER
+            unit.setTextColor(col(R.color.text_secondary))
+            card.addView(unit)
+
+            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            if (index > 0) lp.marginStart = dp(10)
+            row.addView(card, lp)
+        }
+
+        val history = com.mersad.gold.prices.PriceHistory(this)
+        val change = history.change(21)
+        if (change != null && change.compareTo(java.math.BigDecimal.ZERO) != 0) {
+            val up = change.signum() > 0
+            val tv = TextView(this)
+            tv.text = (if (up) "▲ +" else "▼ −") + change.abs().setScale(0, java.math.RoundingMode.HALF_UP).toPlainString()
+            tv.textSize = 17f
+            tv.gravity = Gravity.CENTER
+            tv.setTypeface(null, android.graphics.Typeface.BOLD)
+            tv.setTextColor(col(if (up) R.color.success else R.color.state_danger))
+            tv.setPadding(0, dp(10), 0, 0)
+            body.addView(tv)
+        }
+
+        val chart = TrendChart(this)
+        chart.setPoints(history.points().mapNotNull { it.price21 })
+        val chartLp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(132))
+        chartLp.topMargin = dp(6)
+        body.addView(chart, chartLp)
+
+        val caption = TextView(this)
+        caption.text = "اتجاه السعر (عيار ٢١) من القراءات المسجّلة على جهازك"
+        caption.textSize = 11f
+        caption.gravity = Gravity.CENTER
+        caption.setTextColor(col(R.color.text_muted))
+        caption.setPadding(0, dp(2), 0, dp(6))
+        body.addView(caption)
     }
 
     /** زر المحلل: التصميم المعتمد شال تاب المحلل، فبقى زر كبير واضح على الرئيسية. */
