@@ -139,4 +139,44 @@ class AnalyzerShotsTest {
         shadowOf(Looper.getMainLooper()).idle()
         shot(a, "03-review")
     }
+
+    @Test
+    fun navyHome() {
+        seedPrices()
+        val a = Robolectric.buildActivity(com.mersad.gold.ui.HomeActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(a, "10-home")
+    }
+
+    @Test
+    fun navyPrices() {
+        seedPrices()
+        val a = Robolectric.buildActivity(com.mersad.gold.ui.PricesActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(a, "11-prices")
+    }
+
+    @Test
+    fun navyAlerts() {
+        seedPrices()
+        val a = Robolectric.buildActivity(com.mersad.gold.ui.AlertsActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(a, "12-alerts")
+    }
+
+    @Test
+    fun navyCalculator() {
+        seedPrices()
+        val a = Robolectric.buildActivity(com.mersad.gold.ui.CalculatorActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(a, "13-calculator")
+    }
+
+    @Test
+    fun navySettings() {
+        seedPrices()
+        val a = Robolectric.buildActivity(com.mersad.gold.ui.SettingsActivity::class.java).setup().get()
+        shadowOf(Looper.getMainLooper()).idle()
+        shot(a, "14-settings")
+    }
 }
