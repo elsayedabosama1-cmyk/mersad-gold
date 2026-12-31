@@ -57,6 +57,7 @@ class CalculatorActivity : BaseActivity() {
             val discVal = discount.text.toString().toBigDecimalOrNull() ?: BigDecimal.ZERO
             val total = goldValue.add(wmVal).add(feesVal).subtract(discVal).setScale(2, RoundingMode.HALF_UP)
             val perGram = total.divide(g, 2, RoundingMode.HALF_UP)
+            resultCard(out, total)
             addRow(out, "قيمة الذهب", money(goldValue))
             addRow(out, "المصنعية", money(wmVal))
             addRow(out, "رسوم/ضرائب", money(feesVal))
@@ -69,6 +70,39 @@ class CalculatorActivity : BaseActivity() {
         if (snap == null) {
             addParagraph(body, "السعر مش متاح دلوقتي: مفيش سعر محفوظ من ملف الأسعار الموحّد على الجهاز. افتح شاشة أسعار الذهب مرة، وبعدها الحاسبة تشتغل.", col(R.color.danger))
         }
+    }
+
+    /** كارت النتيجة زي التصميم: رقم كبير بالذهبي وتحته «جنيه». */
+    private fun resultCard(parent: LinearLayout, total: BigDecimal) {
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.VERTICAL
+        card.gravity = android.view.Gravity.CENTER
+        card.setBackgroundResource(R.drawable.bg_card)
+        card.setPadding(dp(16), dp(16), dp(16), dp(16))
+
+        val cap = android.widget.TextView(this)
+        cap.text = "النتيجة التقريبية"
+        cap.textSize = 13f
+        cap.setTextColor(col(R.color.text_secondary))
+        card.addView(cap)
+
+        val value = android.widget.TextView(this)
+        value.text = show(total)
+        value.textSize = 34f
+        value.setTypeface(null, android.graphics.Typeface.BOLD)
+        value.setTextColor(col(R.color.gold_text))
+        card.addView(value)
+
+        val unit = android.widget.TextView(this)
+        unit.text = "جنيه"
+        unit.textSize = 12f
+        unit.setTextColor(col(R.color.text_secondary))
+        card.addView(unit)
+
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(10)
+        lp.bottomMargin = dp(10)
+        parent.addView(card, lp)
     }
 
     private fun field(parent: LinearLayout, hint: String): EditText {

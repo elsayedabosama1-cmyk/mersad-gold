@@ -3,6 +3,8 @@ package com.mersad.gold.ui
 import com.mersad.gold.R
 
 import android.os.Bundle
+import android.view.Gravity
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.mersad.gold.prices.Endpoints
@@ -150,31 +152,66 @@ class PricesActivity : BaseActivity() {
         return sell + " / " + buy
     }
 
+    /** كروت العيارات زي التصميم: أيقونة ذهب + العيار + السعر + «جنيه». */
     private fun goldSection(snap: Snapshot) {
-        val c = addCard(body, "الأسعار")
-        // قرار المالك: ٢٤ · ٢١ · ١٨ بس. عيار ٢٢ مرفوض، و١٤ مش مدعوم.
-        // الوحدة في عنوان الجدول مرة واحدة، والقطع ليها سطر «للقطعة» تحتها.
-        addRowHeader(c, "العيار", "ج.م / جرام")
-        val grams = listOf("24" to "عيار ٢٤", "21" to "عيار ٢١", "18" to "عيار ١٨")
-        grams.forEach { (k, label) ->
-            addRow(c, label, quote(snap.gold[k]))
-        }
-        addDivider(c)
-        // القطع التلاتة: سعرها للقطعة مش للجرام. النصف والربع بيتعرضوا «—»
-        // لحد ما الملف ينشرهم — ممنوع أي رقم محسوب.
+        addSection(body, "أسعار العيارات")
+        // قرار المالك: ٢٤ · ٢١ · ١٨ بس.
+        val cards = listOf(
+            Triple("18", "عيار ١٨", R.drawable.ic_karat_coin),
+            Triple("21", "عيار ٢١", R.drawable.ic_karat_ring),
+            Triple("24", "عيار ٢٤", R.drawable.ic_karat_bar)
+        )
+        cards.forEach { (key, label, icon) -> karatCard(snap, key, label, icon) }
+
+        val c = addCard(body, "القطع والأونصة")
         val pieces = listOf("pound" to "جنيه ذهب", "half" to "نصف جنيه", "quarter" to "ربع جنيه")
         pieces.forEach { (k, label) ->
             val q = snap.gold[k] ?: snap.gold[k + "_pound"] ?: snap.gold[k + "Pound"]
             addRowSub(c, label, "للقطعة", quote(q))
         }
-        addParagraph(c, "اللي الملف مش ناشره بيتعرض «—». مفيش رقم محسوب ولا مقدّر بدل المنشور.")
-
-        // المؤشر العالمي: بالدولار صريح، مش سعر مصر
         val ounce = snap.gold["ounce"]?.usdPerOunce
         if (ounce != null) {
             addDivider(c)
             addRow(c, "الأونصة عالميًا (دولار)", "$" + show(ounce))
             addParagraph(c, "ده سعر عالمي بالدولار — مش سعر الجرام في مصر، ومش داخل في أي حساب فوق.")
         }
+        addParagraph(c, "اللي الملف مش ناشره بيتعرض «—». مفيش رقم محسوب ولا مقدّر بدل المنشور.")
+    }
+
+    private fun karatCard(snap: Snapshot, key: String, label: String, icon: Int) {
+        val card = LinearLayout(this)
+        card.orientation = LinearLayout.HORIZONTAL
+        card.gravity = Gravity.CENTER_VERTICAL
+        card.setBackgroundResource(R.drawable.bg_card)
+        card.setPadding(dp(16), dp(14), dp(16), dp(14))
+
+        val texts = LinearLayout(this)
+        texts.orientation = LinearLayout.VERTICAL
+        val name = TextView(this)
+        name.text = label
+        name.textSize = 13f
+        name.setTextColor(col(R.color.accent_light))
+        texts.addView(name)
+        val value = TextView(this)
+        value.text = quote(snap.gold[key])
+        value.textSize = 26f
+        value.setTypeface(null, android.graphics.Typeface.BOLD)
+        value.setTextColor(col(R.color.text_primary))
+        texts.addView(value)
+        val unit = TextView(this)
+        unit.text = "جنيه"
+        unit.textSize = 11f
+        unit.setTextColor(col(R.color.text_secondary))
+        texts.addView(unit)
+        card.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+
+        val img = ImageView(this)
+        img.setImageResource(icon)
+        img.contentDescription = label
+        card.addView(img, LinearLayout.LayoutParams(dp(46), dp(46)))
+
+        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        lp.topMargin = dp(8)
+        body.addView(card, lp)
     }
 }
