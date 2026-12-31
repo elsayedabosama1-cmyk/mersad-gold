@@ -105,6 +105,7 @@ class SettingsActivity : BaseActivity() {
 
         val img = ImageView(this)
         img.setImageResource(icon)
+        img.setColorFilter(col(R.color.gold_text))
         img.contentDescription = title
         card.addView(img, LinearLayout.LayoutParams(dp(26), dp(26)))
 

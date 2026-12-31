@@ -169,6 +169,14 @@ class AnalyzerShotsTest {
         seedPrices()
         val a = Robolectric.buildActivity(com.mersad.gold.ui.CalculatorActivity::class.java).setup().get()
         shadowOf(Looper.getMainLooper()).idle()
+        // نفس مسار المستخدم: وزن ومصنعية ثم «احسب» عشان كارت النتيجة يظهر في اللقطة.
+        val edits = collect(a.window.decorView, EditText::class.java)
+        edits.getOrNull(0)?.setText("10")
+        edits.getOrNull(1)?.setText("150")
+        shadowOf(Looper.getMainLooper()).idle()
+        collect(a.window.decorView, android.widget.Button::class.java)
+            .firstOrNull { it.text.toString().contains("احسب") }?.performClick()
+        shadowOf(Looper.getMainLooper()).idle()
         shot(a, "13-calculator")
     }
 

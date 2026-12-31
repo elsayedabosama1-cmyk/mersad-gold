@@ -27,10 +27,28 @@ class CalculatorActivity : BaseActivity() {
         priceFreshness(body, snap?.fetchedAt)
 
         val c = addCard(body, "وزن × عيار + مصنعية ورسوم")
+
+        // اختيار العيار شرائح زي التصميم — بدل قائمة منسدلة.
+        var selectedKarat = 21
+        val chipRow = LinearLayout(this)
+        chipRow.orientation = LinearLayout.HORIZONTAL
+        val chips = mutableListOf<Button>()
+        karats.forEachIndexed { index, (label, karat) ->
+            val chip = Button(this)
+            chip.text = label
+            styleChoice(chip, karat == selectedKarat)
+            chip.setOnClickListener {
+                selectedKarat = karat
+                chips.forEachIndexed { i, b -> styleChoice(b, karats[i].second == karat) }
+            }
+            chips.add(chip)
+            val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            if (index > 0) lp.marginStart = dp(8)
+            chipRow.addView(chip, lp)
+        }
+        c.addView(chipRow)
+
         val weight = field(c, "الوزن بالجرام")
-        val spinner = Spinner(this)
-        spinner.adapter = ArrayAdapter(this, com.mersad.gold.R.layout.item_dropdown, karats.map { it.first })
-        c.addView(spinner)
         val wm = field(c, "المصنعية للجرام (جنيه)")
         val fees = field(c, "رسوم أو ضرائب إضافية (جنيه)")
         val discount = field(c, "خصم (جنيه)")
@@ -38,10 +56,10 @@ class CalculatorActivity : BaseActivity() {
         out.orientation = LinearLayout.VERTICAL
         c.addView(out)
 
-        addButton(c, "احسب التكلفة") {
+        val calcBtn = addButton(c, "احسب التكلفة", primary = true) {
             out.removeAllViews()
             val g = weight.text.toString().toBigDecimalOrNull()
-            val karat = karats[spinner.selectedItemPosition].second
+            val karat = selectedKarat
             val price = snap?.gold(karat.toString())
             if (g == null || g.signum() <= 0) {
                 addParagraph(out, "اكتب وزن صحيح بالجرام.", col(R.color.danger)); return@addButton
@@ -66,6 +84,9 @@ class CalculatorActivity : BaseActivity() {
             addRow(out, "تكلفة الجرام النهائية", money(perGram))
             addParagraph(out, "سعر الجرام المستخدم: " + money(price) + " (عيار $karat) — من آخر قراءة منشورة، مش سعر اللحظة.")
         }
+
+        calcBtn.backgroundTintList = androidx.core.content.ContextCompat.getColorStateList(this, R.color.accent)
+        calcBtn.setTextColor(col(R.color.on_accent))
 
         if (snap == null) {
             addParagraph(body, "السعر مش متاح دلوقتي: مفيش سعر محفوظ من ملف الأسعار الموحّد على الجهاز. افتح شاشة أسعار الذهب مرة، وبعدها الحاسبة تشتغل.", col(R.color.danger))

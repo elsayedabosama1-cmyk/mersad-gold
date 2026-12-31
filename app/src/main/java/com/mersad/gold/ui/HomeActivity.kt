@@ -41,12 +41,6 @@ class HomeActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        startRing()
-    }
-
-    override fun onPause() {
-        stopRing()
-        super.onPause()
     }
 
     /** الدايرة بتلف ١٢ ثانية للدورة، وبتقف لما الشاشة مش ظاهرة أو الأنيميشن مقفول. */
@@ -145,10 +139,6 @@ class HomeActivity : BaseActivity() {
         designHero(snap)
         analyzeButton(body)
         updateCard(body)
-        hero()
-        lastAnalysis()
-        beforeBuy()
-        todayPrices(snap)
         sourceLine(snap)
     }
 
