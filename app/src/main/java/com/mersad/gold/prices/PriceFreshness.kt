@@ -49,6 +49,20 @@ object PriceFreshness {
         }
     }
 
+    /**
+     * عمر السعر من **وقت تحديث المصدر** (updatedAt)، مش من وقت تنزيل الملف.
+     * ملف نزل دلوقتي ومصدره متحدّث امبارح كان بيتقدم كأنه سعر اللحظة.
+     */
+    fun ofSnapshot(snapshot: com.mersad.gold.prices.Snapshot?, now: Long = System.currentTimeMillis()): Info {
+        if (snapshot == null) return of(null as Long?, now)
+        val sourceAt = snapshot.sourceUpdatedAtMillis ?: return of(snapshot.fetchedAt, now)
+        val info = of(sourceAt, now)
+        if (snapshot.fetchedAt <= sourceAt) return info
+        return info.copy(
+            detail = info.detail + " عمر السعر محسوب من وقت تحديث المصدر، مش من وقت تنزيل الملف."
+        )
+    }
+
     /** «دلوقتي» · «قبل دقيقة» · «قبل ٣ ساعات» · «قبل يوم و٤ ساعات». */
     fun label(ageMinutes: Long): String {
         val m = ageMinutes.coerceAtLeast(0L)

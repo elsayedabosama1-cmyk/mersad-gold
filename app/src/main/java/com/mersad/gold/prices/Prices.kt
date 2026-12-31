@@ -113,8 +113,11 @@ data class Snapshot(
     val origin: String,
     /** price_source اللي الملف نفسه بيقوله: dahabalyoum أو bullion-live. */
     val priceSource: String? = null,
-    /** confirmed=false معناها الأرقام مش مؤكدة من مصدرين، والسبب في unconfirmedReason. */
-    val confirmed: Boolean = true,
+    /**
+     * confirmed=false معناها الأرقام مش مؤكدة من مصدرين، والسبب في unconfirmedReason.
+     * الافتراضي false: غياب الحقل معناه «مش مؤكد»، مش تأكيد ضمني.
+     */
+    val confirmed: Boolean = false,
     val unconfirmedReason: String? = null,
     /** وقت تحديث الفضة — مختلف عن وقت الذهب، وكل واحد بيتعرض بوقته. */
     val silverUpdatedAt: String? = null,
@@ -159,6 +162,27 @@ data class Snapshot(
             }.getOrNull() ?: return true
             return Duration.between(dt, LocalDateTime.now()).toHours() >= STALE_AFTER_HOURS
         }
+
+    /**
+     * وقت تحديث **المصدر** بالمللي ثانية. عمر السعر بيتحسب من هنا، مش من وقت التنزيل:
+     * ملف نزل دلوقتي ومصدره متحدّث امبارح هو سعر قديم، ووقت التنزيل كان بيخفي ده.
+     */
+    val sourceUpdatedAtMillis: Long?
+        get() = updatedAt?.trim()?.takeIf { it.isNotEmpty() }?.let { parseTimestamp(it) }
+
+    private fun parseTimestamp(raw: String): Long? {
+        try { return java.time.OffsetDateTime.parse(raw).toInstant().toEpochMilli() } catch (_: Exception) {}
+        try { return java.time.Instant.parse(raw).toEpochMilli() } catch (_: Exception) {}
+        try {
+            return LocalDateTime.parse(raw, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+                .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        } catch (_: Exception) {}
+        try {
+            return LocalDateTime.parse(raw, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                .atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        } catch (_: Exception) {}
+        return null
+    }
 
     /**
      * وقت آخر تحديث بشكل مقروء (٢٠٢٦-١٢-٢٤ ١٥:٠١). الطابع الخام ISO بيتلخبط في العرض
@@ -363,7 +387,7 @@ object GoldJsonParser {
             fetchedAt = fetchedAt,
             origin = "goldjson",
             priceSource = root.optString("price_source").takeIf { it.isNotBlank() },
-            confirmed = root.optBoolean("confirmed", true),
+            confirmed = root.optBoolean("confirmed", false),
             unconfirmedReason = root.optString("unconfirmed_reason").takeIf { it.isNotBlank() },
             silverUpdatedAt = root.optString("silverUpdatedAt").takeIf { it.isNotBlank() },
             silverFlaggedStale = root.optBoolean("silverStale", false),
@@ -484,7 +508,7 @@ class PriceStore(context: Context) {
                 o.optLong("fetchedAt"), o.optString("origin", "daha"),
                 o.optString("priceSource").takeIf { it.isNotBlank() },
                 // A3: علامة «غير مؤكد» وسببها لازم يفضلوا بعد إعادة تشغيل التطبيق.
-                o.optBoolean("confirmed", true),
+                o.optBoolean("confirmed", false),
                 o.optString("unconfirmedReason").takeIf { it.isNotBlank() },
                 o.optString("silverUpdatedAt").takeIf { it.isNotBlank() },
                 o.optBoolean("silverStale", false),
