@@ -1,8 +1,6 @@
 name: sign-apk
 
-# بناء موقّع لنسخة 3.6.4 ونشره كـRelease.
-# التوقيع بيتم بـapksigner بعد بناء APK غير موقّع، عشان نتجنب مشاكل
-# Gradle signingConfig مع ملف PKCS12.
+# ينشر ملف APK الموقّع الموجود في المستودع (mersad-gold-3.6.4-vc24.apk) على Release.
 on:
   workflow_dispatch:
 
@@ -10,56 +8,10 @@ permissions:
   contents: write
 
 jobs:
-  sign:
+  publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - uses: gradle/actions/setup-gradle@v3
-
-      - name: Build unsigned release APK
-        run: ./gradlew --no-daemon assembleRelease
-
-      - name: Sign the APK with apksigner
-        env:
-          KEYSTORE_BASE64: ${{ secrets.MERSAD_GOLD_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.MERSAD_GOLD_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.MERSAD_GOLD_KEY_ALIAS }}
-        run: |
-          set -euo pipefail
-          for v in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS; do
-            [ -n "${!v:-}" ] || { echo "::error::السر $v مش متظبط في إعدادات المستودع."; exit 1; }
-          done
-          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ks.jks"
-          printf '%s\n' "$STORE_PASSWORD" > "$RUNNER_TEMP/kspass.txt"
-          keytool -list -keystore "$RUNNER_TEMP/ks.jks" -storepass:file "$RUNNER_TEMP/kspass.txt" | tail -3
-          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
-          SRC=$(ls app/build/outputs/apk/release/*.apk | grep -v unsigned | head -1 || true)
-          [ -n "$SRC" ] || SRC=$(ls app/build/outputs/apk/release/*.apk | head -1)
-          echo "source apk: $SRC"
-          "$BT/zipalign" -f -p 4 "$SRC" "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" sign --ks "$RUNNER_TEMP/ks.jks" --ks-key-alias "$KEY_ALIAS" \
-            --ks-pass file:"$RUNNER_TEMP/kspass.txt" --key-pass file:"$RUNNER_TEMP/kspass.txt" \
-            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
-            --out mersad-gold-3.6.4-vc24.apk "$RUNNER_TEMP/aligned.apk"
-          "$BT/apksigner" verify --print-certs mersad-gold-3.6.4-vc24.apk | tee cert.txt
-          sha256sum mersad-gold-3.6.4-vc24.apk | tee sha.txt
-          {
-            echo "### مرصد الذهب 3.6.4 (versionCode 24)"
-            echo '```'
-            cat cert.txt
-            cat sha.txt
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish release
         env:
@@ -68,7 +20,9 @@ jobs:
           set -euo pipefail
           APK=mersad-gold-3.6.4-vc24.apk
           TAG=v3.6.4
+          test -f "$APK" || { echo "::error::مفيش ملف $APK في المستودع"; exit 1; }
+          sha256sum "$APK"
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
             --title "مرصد الذهب 3.6.4" \
-            --notes "بناء موقّع 3.6.4 (versionCode 24) من main. التوقيع بمفتاح جديد (RSA 4096، صالح حتى 2051) — لازم تشيل النسخة القديمة من الموبايل وتثبّت من جديد."
+            --notes "بناء موقّع 3.6.4 (versionCode 24). التوقيع بمفتاح جديد RSA 4096 صالح حتى 2051 — لازم تشيل النسخة القديمة من الموبايل وتثبّت من جديد."
           gh release upload "$TAG" "$APK" --clobber
