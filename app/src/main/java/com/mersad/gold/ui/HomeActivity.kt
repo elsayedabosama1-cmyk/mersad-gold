@@ -155,7 +155,7 @@ class HomeActivity : BaseActivity() {
         val b = com.google.android.material.button.MaterialButton(this).apply {
             text = "تحليل فاتورة الذهب"
             isAllCaps = false
-            cornerRadius = dp(14).toFloat()
+            cornerRadius = dp(14)
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             backgroundTintList = androidx.core.content.ContextCompat.getColorStateList(this@HomeActivity, R.color.accent)
