@@ -106,6 +106,11 @@ object InvoiceAnalyzer {
         val discountTotal: BigDecimal,
         val cashbackTotal: BigDecimal,
         val payable: BigDecimal,
+        /**
+         * true لو كل الأصناف عندها إجمالي محسوب. لو false فـ[payable] مجموع جزئي
+         * لأصناف ناقصة، ومينفعش يتقدم للمستخدم على إنه «المطلوب دفعه».
+         */
+        val payableComplete: Boolean,
         val statedInvoiceTotal: BigDecimal?,
         val differenceFromStated: BigDecimal?,
         val status: Status,
@@ -390,8 +395,10 @@ object InvoiceAnalyzer {
         val status = when {
             !hasCore && !hasRawCore -> Status.NOT_ANALYZABLE
             issues.any { it.severity == Severity.ERROR } -> Status.NEEDS_REVIEW
-            // ٤: وضع البيع مع فصوص غير معروفة بيحسب الوزن كله ذهب، فمينفعش يبقى «مكتمل».
-            mode == Mode.SELL -> if (item.stonesKnown) Status.COMPLETE else Status.PARTIAL
+            // ٤: فصوص غير معروفة = الوزن كله محسوب ذهب. مينفعش يبقى «مكتمل» في البيع
+            // ولا في الشراء؛ الرقم مبني على افتراض إن مفيش فصوص.
+            !item.stonesKnown -> Status.PARTIAL
+            mode == Mode.SELL -> Status.COMPLETE
             workmanship == null || (refTotal == null && verdict == null) || approxRef -> Status.PARTIAL
             else -> Status.COMPLETE
         }
@@ -488,6 +495,7 @@ object InvoiceAnalyzer {
             discountTotal = discount,
             cashbackTotal = results.mapNotNull { it.cashback }.fold(BigDecimal.ZERO, BigDecimal::add),
             payable = payable,
+            payableComplete = allItemTotalsAvailable,
             statedInvoiceTotal = statedInvoiceTotal,
             differenceFromStated = diff,
             status = status,

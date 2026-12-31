@@ -36,7 +36,7 @@ class WalletActivity : BaseActivity() {
         body.removeAllViews()
         addTitle(body, "محفظتي")
         addParagraph(body, "الأصول محفوظة على جهازك بس ومش بتترفع. التقييم بآخر سعر متاح من المصدر، ومكتوب تحت عمره — مش «سعر اللحظة».")
-        priceFreshness(body, snap?.fetchedAt)
+        priceFreshness(body, snap)
 
         val assets = store.wallet()
         if (assets.isEmpty()) {
@@ -46,7 +46,7 @@ class WalletActivity : BaseActivity() {
         }
 
         val summary = WalletMath.summarize(assets) { priceFor(it) }
-        val stale = com.mersad.gold.prices.PriceFreshness.of(snap?.fetchedAt).isStale
+        val stale = com.mersad.gold.prices.PriceFreshness.ofSnapshot(snap).isStale
 
         assets.forEach { a ->
             val c = addCard(body)

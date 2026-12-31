@@ -24,7 +24,7 @@ class CalculatorActivity : BaseActivity() {
         body = scrollRoot()
         addTitle(body, "حاسبة الذهب")
         val snap = PriceStore(this).load()
-        priceFreshness(body, snap?.fetchedAt)
+        priceFreshness(body, snap)
 
         val c = addCard(body, "وزن × عيار + مصنعية ورسوم")
         val weight = field(c, "الوزن بالجرام")
