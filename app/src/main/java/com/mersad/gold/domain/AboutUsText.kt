@@ -36,6 +36,6 @@ object AboutUsText {
         )
     )
 
-    const val POLICY_URL = "https://elsayed-app-support.github.io/policies/mersad-gold.html"
+    const val POLICY_URL = "https://elsayed-app-support.github.io/policies/policy.html#mersad-gold"
     const val SUPPORT_EMAIL = "elsayed.app.support@gmail.com"
 }

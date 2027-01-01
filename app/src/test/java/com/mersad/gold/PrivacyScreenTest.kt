@@ -45,7 +45,7 @@ class PrivacyScreenTest {
         assertTrue("مفيش WebView في الشاشة", webs.isNotEmpty())
         val url = webs.first().url ?: webs.first().originalUrl
         assertTrue("الصفحة المحمّلة مش السياسة المنشورة: $url",
-            url != null && url.contains("elsayed-app-support.github.io/policies/mersad-gold.html"))
+            url != null && url.contains("elsayed-app-support.github.io/policies/policy.html#mersad-gold"))
     }
 
     @Test
@@ -74,7 +74,7 @@ class PrivacyScreenTest {
         b!!.performClick()
         val next = shadowOf(a).nextStartedActivity
         assertNotNull("الزرار مفتحش حاجة", next)
-        assertTrue("الزرار فتح: " + next!!.data, next.data.toString().contains("policies/mersad-gold.html"))
+        assertTrue("الزرار فتح: " + next!!.data, next.data.toString().contains("policies/policy.html#mersad-gold"))
     }
 
     @Test

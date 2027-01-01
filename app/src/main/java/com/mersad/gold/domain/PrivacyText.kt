@@ -12,7 +12,7 @@ object PrivacyText {
 
     const val SUPPORT_EMAIL = "elsayed.app.support@gmail.com"
 
-    const val PUBLIC_URL = "https://elsayed-app-support.github.io/policies/mersad-gold.html"
+    const val PUBLIC_URL = "https://elsayed-app-support.github.io/policies/policy.html#mersad-gold"
 
     const val LAST_UPDATED = "المصدر: الصفحة المنشورة — " + PUBLIC_URL
 
