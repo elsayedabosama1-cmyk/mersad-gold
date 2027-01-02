@@ -1,0 +1,350 @@
+name: release-3.7.0
+
+# ووركفلو لمرة واحدة: بيطبّق إصلاحات بوابة الفحص، يشغّل الاختبارات، يبني APK
+# موقّع بنفس مفتاح 3.6.4، يتحقق من البصمة ورقم الإصدار، وبعدين ينشره على
+# Release v3.7.0 ويرفع الكوميت على main. لو أي خطوة فشلت مفيش نشر ولا دفع.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/release-3.7.0.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-3.7.0
+  cancel-in-progress: false
+
+jobs:
+  ship:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: اطبّق إصلاحات بوابة الفحص
+        run: |
+          set -euo pipefail
+          python3 - <<'PYSCRIPT'
+          #!/usr/bin/env python3
+          # -*- coding: utf-8 -*-
+          """إصلاحات بوابة الفحص لمرصد الذهب + رفع الإصدار لـ3.7.0 (vc25)."""
+          import pathlib, sys
+
+          ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+
+          def patch(rel, pairs):
+              p = ROOT / rel
+              t = p.read_text(encoding="utf-8")
+              for a, b in pairs:
+                  if a not in t:
+                      raise SystemExit("ANCHOR NOT FOUND in %s: %r" % (rel, a[:80]))
+                  t = t.replace(a, b)
+              p.write_text(t, encoding="utf-8")
+              print("patched", rel)
+
+          OLD_FP = "C7:EC:5B:36:82:8C:7F:03:81:AA:50:E1:0C:9C:90:CF:20:45:1C:58:85:D4:4B:D2:0F:8D:31:E8:2D:2E:10:3B"
+          NEW_FP = "01:95:4E:7C:62:EC:3E:E5:DE:95:99:99:A8:9F:A1:4B:44:AF:05:2D:B0:8C:76:83:FF:58:2A:48:94:51:8D:81"
+          OLD_POLICY = "https://elsayed-app-support.github.io/policies/mersad-gold.html"
+          NEW_POLICY = "https://elsayed-app-support.github.io/policies/policy.html#mersad-gold"
+
+          # ١) فحص التحديث: المستودع الرسمي وراه ٣ إصدارات، والإصدارات بتتنشر على مستودع تاني.
+          patch("app/src/main/java/com/mersad/gold/update/UpdateChecker.kt", [
+              (
+                  '        const val API_LATEST =\n            "https://api.github.com/repos/elsayed-app-support/mersad-gold/releases/latest"',
+                  '        const val API_LATEST =\n            "https://api.github.com/repos/elsayed-app-support/mersad-gold/releases/latest"\n\n'
+                  '        /** المستودع اللي بينزل عليه الإصدار فعليًا. بنقرا الاتنين والأحدث هو اللي بيتعرض. */\n'
+                  '        const val API_LATEST_ALT =\n'
+                  '            "https://api.github.com/repos/elsayedabosama1-cmyk/mersad-gold/releases/latest"\n\n'
+                  '        const val RELEASES_FALLBACK =\n'
+                  '            "https://github.com/elsayedabosama1-cmyk/mersad-gold/releases"',
+              ),
+              (
+                  """    /** بيقيس الشبكة. بيرجع النسخة المنشورة أو null لو مفيش إصدار/فشل. */
+              fun checkAndStore(): UpdateInfo? {
+                  val info = runCatching {
+                      val o = JSONObject(Http.get(API_LATEST, 15000))
+                      val tag = o.optString("tag_name").trim()
+                      if (tag.isEmpty()) return@runCatching null
+                      val url = o.optString("html_url").trim()
+                      UpdateInfo(tag, url.ifEmpty { "https://github.com/elsayed-app-support/mersad-gold/releases" })
+                  }.getOrNull()""",
+                  """    /**
+               * الأحدث من المستودعين: الرسمي واللي بينزل عليه الإصدار فعليًا.
+               * قراءة مستودع واحد بس كانت بتخلي التطبيق يقول «مفيش تحديث» والإصدار موجود.
+               * لو واحد فيهم فشل، التاني بيتعرض.
+               */
+              fun latestPublished(): UpdateInfo? =
+                  listOf(API_LATEST, API_LATEST_ALT).mapNotNull { api ->
+                      runCatching {
+                          val o = JSONObject(Http.get(api, 15000))
+                          val tag = o.optString("tag_name").trim()
+                          if (tag.isEmpty()) null
+                          else UpdateInfo(tag, o.optString("html_url").trim().ifEmpty { RELEASES_FALLBACK })
+                      }.getOrNull()
+                  }.maxWithOrNull { a, b -> compare(b.tag, a.tag) }
+
+              /** بيقيس الشبكة. بيرجع النسخة المنشورة أو null لو مفيش إصدار/فشل. */
+              fun checkAndStore(): UpdateInfo? {
+                  val info = runCatching { latestPublished() }.getOrNull()""",
+              ),
+          ])
+
+          # ٢) «عن التطبيق»: نفس القراءة المزدوجة بدل مستودع واحد.
+          patch("app/src/main/java/com/mersad/gold/ui/AboutActivity.kt", [
+              (
+                  """            val result = runCatching {
+                          val bodyText = Http.get(API_LATEST, 15000)
+                          val o = JSONObject(bodyText)
+                          o.optString("tag_name").ifBlank { "مفيش إصدارات منشورة" }
+                      }.getOrElse { e ->
+                          if ((e.message ?: "").contains("404")) "مفيش إصدارات منشورة على المستودع"
+                          else "تعذّر الفحص: " + (e.message ?: "خطأ غير معروف")
+                      }""",
+                  """            val result = runCatching {
+                          val info = com.mersad.gold.update.UpdateChecker.latestPublished()
+                          if (info == null) "مفيش إصدارات منشورة"
+                          else info.tag + " — " + info.url
+                      }.getOrElse { e -> "تعذّر الفحص: " + (e.message ?: "خطأ غير معروف") }""",
+              ),
+          ])
+
+          # ٣) رفع الإصدار.
+          patch("app/build.gradle.kts", [
+              ("versionCode = 24", "versionCode = 25"),
+              ('versionName = "3.6.4"', 'versionName = "3.7.0"'),
+          ])
+
+          # ٤) الليستنج: اللينك القديم كان بيكسر اختبار ListingSyncTest، والنسخة قديمة.
+          patch("store/listing-ar.md", [
+              (OLD_POLICY, NEW_POLICY),
+              ("`3.0.0` / `11`", "`3.7.0` / `25`"),
+          ])
+
+          # ٥) المستندات: بصمة المفتاح القديم ونسخة 3.0.0 ولينك السياسة القديم.
+          patch("README.md", [
+              ("- الإصدار: `3.0.0` (versionCode 11)", "- الإصدار: `3.7.0` (versionCode 25)"),
+              (OLD_FP, NEW_FP),
+              ("- ملف المفتاح: `mersad-gold-release.keystore` (خارج المستودع — ملف محلي/نسخة احتياطية عند المالك).",
+               "- ملف المفتاح: `mersad-gold-3.6.4.jks` (خارج المستودع — ملف محلي/نسخة احتياطية عند المالك)."),
+              ("- كلمة السر: في الـvault باسم «مفتاح توقيع تطبيق مرصد الذهب — com.mersad.gold».",
+               "- كلمة السر: في الـvault باسم «مفتاح توقيع مرصد الذهب 3.6.4 — المفتاح الجديد (2026-12-31)»."),
+              (OLD_POLICY, NEW_POLICY),
+              ("- «عن التطبيق» فيه «افحص آخر إصدار»، وبيعرض آخر إصدار منشور على مستودع GitHub ده.",
+               "- «عن التطبيق» فيه «افحص آخر إصدار»، وبيعرض آخر إصدار منشور. الفحص بيقرا مستودعين "
+               "(`elsayed-app-support/mersad-gold` و`elsayedabosama1-cmyk/mersad-gold`) وبياخد الأحدث، "
+               "لأن الإصدارات بتتنشر على التاني."),
+          ])
+
+          patch("SIGNING.md", [
+              ("- مفتاح إصدار RSA 4096، صالح لحد ٢٠٥٧-٠٢-٠١.", "- مفتاح إصدار RSA 4096، صالح لحد ٢٠٥١-١٢-٢٥ (المفتاح الجديد من ٣.٦.٤)."),
+              ("- ملف المفتاح: `mersad-gold-release.keystore` — **خارج المستودع**",
+               "- ملف المفتاح: `mersad-gold-3.6.4.jks` — **خارج المستودع**"),
+              ("- كلمة السر: في الـvault باسم «مفتاح توقيع تطبيق مرصد الذهب — com.mersad.gold».",
+               "- كلمة السر: في الـvault باسم «مفتاح توقيع مرصد الذهب 3.6.4 — المفتاح الجديد (2026-12-31)»."),
+              (OLD_FP, NEW_FP),
+              ("- المستودع **عام**: https://github.com/elsayed-app-support/mersad-gold",
+               "- المستودع **عام**: https://github.com/elsayedabosama1-cmyk/mersad-gold"),
+              ("- الإصدارات على https://github.com/elsayed-app-support/mersad-gold/releases",
+               "- الإصدارات على https://github.com/elsayedabosama1-cmyk/mersad-gold/releases"),
+          ])
+
+          patch("PRIVACY.md", [(OLD_POLICY, NEW_POLICY)])
+
+          patch("PLAY-STORE.md", [
+              (OLD_POLICY, NEW_POLICY),
+              ("| **ملف APK مرفق** | ❌ **ناقص** — المرفق في الاتنين هو AAB بس، والـAAB مش بيتثبّت على جهاز مباشرة |",
+               "| **ملف APK مرفق** | ✅ **موجود** — كل إصدار من 3.6.0 وفوق عليه APK موقّع مرفق (آخرها 3.6.4، و3.7.0 بعده) |"),
+          ])
+          print("done")
+
+          # ٦) اختبار يثبت إن الفحص بياخد الأحدث من المستودعين (كان بياخد واحد ويفوّت الإصدار).
+          TEST = '''package com.mersad.gold
+
+          import android.content.Context
+          import androidx.test.core.app.ApplicationProvider
+          import com.mersad.gold.prices.Http
+          import com.mersad.gold.update.UpdateChecker
+          import org.junit.Assert.assertEquals
+          import org.junit.Assert.assertNotNull
+          import org.junit.Assert.assertTrue
+          import org.junit.Test
+          import org.junit.runner.RunWith
+          import org.robolectric.RobolectricTestRunner
+          import org.robolectric.annotation.Config
+
+          /**
+           * فحص التحديث لازم يقرا المستودعين وياخد الأحدث: الإصدارات بتتنشر على
+           * elsayedabosama1-cmyk والمستودع الرسمي وراه، فقراءة واحد بس بتخلي
+           * التطبيق يقول «مفيش تحديث» وفيه تحديث منشور.
+           */
+          @RunWith(RobolectricTestRunner::class)
+          @Config(sdk = [34])
+          class UpdateMirrorTest {
+
+              private fun release(tag: String, url: String) =
+                  "{\\"tag_name\\":\\"" + tag + "\\",\\"html_url\\":\\"" + url + "\\"}"
+
+              private fun ctx(): Context = ApplicationProvider.getApplicationContext()
+
+              @Test
+              fun picks_the_newer_release_from_the_two_repos() {
+                  Http.override = { url ->
+                      when {
+                          url.contains("elsayed-app-support") ->
+                              release("v3.6.0", "https://github.com/elsayed-app-support/mersad-gold/releases/tag/v3.6.0")
+                          url.contains("elsayedabosama1-cmyk") ->
+                              release("v3.7.0", "https://github.com/elsayedabosama1-cmyk/mersad-gold/releases/tag/v3.7.0")
+                          else -> throw IllegalStateException("طلب مش متوقع: " + url)
+                      }
+                  }
+                  try {
+                      val info = UpdateChecker(ctx()).checkAndStore()
+                      assertNotNull("مفيش نتيجة فحص", info)
+                      assertEquals("v3.7.0", info!!.tag)
+                      assertTrue("اللينك مش على الإصدار الأحدث: " + info.url, info.url.contains("v3.7.0"))
+                  } finally {
+                      Http.override = null
+                  }
+              }
+
+              @Test
+              fun keeps_working_when_one_repo_fails() {
+                  Http.override = { url ->
+                      if (url.contains("elsayed-app-support")) throw IllegalStateException("HTTP 404")
+                      release("v3.7.0", "https://github.com/elsayedabosama1-cmyk/mersad-gold/releases/tag/v3.7.0")
+                  }
+                  try {
+                      val info = UpdateChecker(ctx()).checkAndStore()
+                      assertNotNull("مفيش نتيجة فحص رغم إن مستودع واحد رد", info)
+                      assertEquals("v3.7.0", info!!.tag)
+                  } finally {
+                      Http.override = null
+                  }
+              }
+          }
+          '''
+
+          def write(rel, content):
+              p = ROOT / rel
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_text(content, encoding="utf-8")
+              print("wrote", rel)
+
+          write("app/src/test/java/com/mersad/gold/UpdateMirrorTest.kt", TEST)
+          print("done2")
+
+          PYSCRIPT
+          grep -q 'versionName = "3.7.0"' app/build.gradle.kts
+          grep -q 'versionCode = 25' app/build.gradle.kts
+          git status --short
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle (من الـwrapper)
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: استعادة مفتاح التوقيع
+        env:
+          KEYSTORE_BASE64: ${{ secrets.MERSAD_GOLD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.MERSAD_GOLD_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MERSAD_GOLD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MERSAD_GOLD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!v:-}" ]; then echo "::error::السر $v مش متظبط في إعدادات المستودع."; exit 1; fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 -d > mersad-gold-release.keystore
+          {
+            echo "storeFile=mersad-gold-release.keystore"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > keystore.properties
+
+      - name: الاختبارات
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon testDebugUnitTest
+
+      - name: بناء APK موقّع
+        run: ./gradlew --no-daemon assembleRelease
+
+      - name: تحقق من التوقيع والإصدار
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::مفيش APK في المخرجات"; exit 1; }
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BT/apksigner" verify --print-certs "$APK" | tee cert.txt
+          FP="$("$BT/apksigner" verify --print-certs "$APK" | grep -m1 'SHA-256 digest' | awk '{print $NF}')"
+          EXPECT=01954e7c62ec3ee5de959999a89fa14b44af052db08c7683ff582a4894518d81
+          if [ "$FP" != "$EXPECT" ]; then
+            echo "::error::التوقيع مش بنفس مفتاح 3.6.4 — البصمة: $FP"
+            exit 1
+          fi
+          BADGING="$("$BT/aapt" dump badging "$APK" | head -1)"
+          echo "$BADGING"
+          echo "$BADGING" | grep -q "versionCode='25'" || { echo "::error::versionCode مش 25"; exit 1; }
+          echo "$BADGING" | grep -q "versionName='3.7.0'" || { echo "::error::versionName مش 3.7.0"; exit 1; }
+          SHA="$(sha256sum "$APK" | cut -d' ' -f1)"
+          {
+            echo "### مرصد الذهب 3.7.0"
+            echo '```'
+            echo "$BADGING"
+            echo "cert SHA-256: $FP"
+            echo "apk SHA-256: $SHA"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: ارفع التغييرات على main
+        run: |
+          set -euo pipefail
+          git config user.name "gold-release-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "مفيش تغييرات"
+          else
+            git commit -m "3.7.0: إصلاحات بوابة الفحص ورفع الإصدار (vc25)"
+            git push origin HEAD:main
+          fi
+
+      - name: انشر Release v3.7.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          OUT=mersad-gold-3.7.0-vc25.apk
+          cp "$APK" "$OUT"
+          SHA="$(sha256sum "$OUT" | cut -d' ' -f1)"
+          NOTES="$(printf '%s\n' \
+            "إصدار Android: 3.7.0" \
+            "Version code: 25" \
+            "SHA-256: $SHA" \
+            "" \
+            "التوقيع: نفس مفتاح 3.6.4 (RSA 4096) — البصمة 01:95:4E:7C…:8D:81، فالتحديث فوق 3.6.4 من غير شيل." \
+            "اللي اتصلح: فحص التحديث بقى يقرا المستودعين وياخد الأحدث، ومستندات الإصدار والتوقيع اتظبطت على المفتاح الحالي، ولينك السياسة في الليستنج اتوحّد.")"
+          gh release view v3.7.0 >/dev/null 2>&1 || gh release create v3.7.0 --title "مرصد الذهب 3.7.0" --notes "$NOTES"
+          gh release upload v3.7.0 "$OUT" --clobber
+          gh release view v3.7.0 --json url,assets --jq '.url, (.assets[] | .name + " " + (.size|tostring))'
+
+      - name: شيل الووركفلو المؤقت
+        if: success()
+        run: |
+          set -euo pipefail
+          git rm -q .github/workflows/release-3.7.0.yml
+          git commit -m "3.7.0: شيل ووركفلو الإصدار المؤقت"
+          git push origin HEAD:main
