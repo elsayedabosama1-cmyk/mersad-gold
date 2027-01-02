@@ -1,0 +1,36 @@
+name: ks-check
+
+# تشخيص مؤقت: بيقرا الـkeystore المحفوظ في أسرار المستودع ويطبع حجمه وبصمته،
+# ويحاول يفتحه بكلمة السر الحالية. مفيش بناء ولا نشر.
+
+on:
+  push:
+    paths:
+      - '.github/workflows/ks-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Inspect the keystore in the repo secrets
+        env:
+          KS: ${{ secrets.MERSAD_GOLD_KEYSTORE_BASE64 }}
+          ALIAS: ${{ secrets.MERSAD_GOLD_KEY_ALIAS }}
+          PASS: ${{ secrets.MERSAD_GOLD_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KS:-}" ]; then echo "::error::MERSAD_GOLD_KEYSTORE_BASE64 فاضي"; exit 1; fi
+          echo "base64 chars: ${#KS}"
+          printf '%s' "$KS" | base64 -d > ks.p12 || { echo "::error::base64 مش صالح"; exit 1; }
+          echo "file bytes: $(wc -c < ks.p12)"
+          sha256sum ks.p12
+          echo "alias secret: ${ALIAS:-<فاضي>}"
+          echo "--- keytool attempt ---"
+          keytool -list -v -keystore ks.p12 -alias "${ALIAS:-mersadgold}" -storepass "${PASS:-}" 2>&1 | grep -E 'Alias name|SHA256:|Exception|error|incorrect|not exist' | head -6 || true
+          echo "--- keytool without alias ---"
+          keytool -list -keystore ks.p12 -storepass "${PASS:-}" 2>&1 | head -6 || true
