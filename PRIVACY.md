@@ -37,4 +37,4 @@
 ## التواصل
 
 elsayed.app.support@gmail.com — والصفحة المنشورة للسياسة:
-https://elsayed-app-support.github.io/policies/mersad-gold.html
+https://elsayed-app-support.github.io/policies/policy.html#mersad-gold

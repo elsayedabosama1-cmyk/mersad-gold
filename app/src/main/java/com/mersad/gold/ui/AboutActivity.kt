@@ -72,13 +72,10 @@ class AboutActivity : BaseActivity() {
         addParagraph(c, "بنفحص…")
         Thread {
             val result = runCatching {
-                val bodyText = Http.get(API_LATEST, 15000)
-                val o = JSONObject(bodyText)
-                o.optString("tag_name").ifBlank { "مفيش إصدارات منشورة" }
-            }.getOrElse { e ->
-                if ((e.message ?: "").contains("404")) "مفيش إصدارات منشورة على المستودع"
-                else "تعذّر الفحص: " + (e.message ?: "خطأ غير معروف")
-            }
+                val info = com.mersad.gold.update.UpdateChecker(this@AboutActivity).latestPublished()
+                if (info == null) "مفيش إصدارات منشورة"
+                else info.tag + " — " + info.url
+            }.getOrElse { e -> "تعذّر الفحص: " + (e.message ?: "خطأ غير معروف") }
             val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
             store.putString("last_update_check", stamp)
             runOnUiThread {

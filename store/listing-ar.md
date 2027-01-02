@@ -1,7 +1,7 @@
 # ليستنج المتجر — مرصد الذهب
 
 - **اسم الحزمة:** `com.mersad.gold`
-- **versionName / versionCode:** `3.0.0` / `11`
+- **versionName / versionCode:** `3.7.0` / `25`
 - **الفئة:** Tools
 - **اللغة:** العربية (ar)
 
@@ -49,7 +49,7 @@ _(الطول: 60 حرف)_
 _(الطول: 1597 حرف)_
 
 ## الخصوصية والدعم
-- **سياسة الخصوصية:** https://elsayed-app-support.github.io/policies/mersad-gold.html
+- **سياسة الخصوصية:** https://elsayed-app-support.github.io/policies/policy.html#mersad-gold
 - **البريد:** elsayed.app.support@gmail.com
 
 ## إجابات Data safety المقترحة

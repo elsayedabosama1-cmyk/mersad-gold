@@ -19,8 +19,8 @@ android {
         applicationId = "com.mersad.gold"
         minSdk = 24
         targetSdk = 36
-        versionCode = 24
-        versionName = "3.6.4"
+        versionCode = 25
+        versionName = "3.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resourceConfigurations += listOf("ar", "en")
     }

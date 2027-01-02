@@ -30,6 +30,13 @@ class UpdateChecker(context: Context) {
         const val API_LATEST =
             "https://api.github.com/repos/elsayed-app-support/mersad-gold/releases/latest"
 
+        /** المستودع اللي بينزل عليه الإصدار فعليًا. بنقرا الاتنين والأحدث هو اللي بيتعرض. */
+        const val API_LATEST_ALT =
+            "https://api.github.com/repos/elsayedabosama1-cmyk/mersad-gold/releases/latest"
+
+        const val RELEASES_FALLBACK =
+            "https://github.com/elsayedabosama1-cmyk/mersad-gold/releases"
+
         /** مش بنضرب الشبكة أكتر من مرة كل ١٢ ساعة. */
         const val CHECK_INTERVAL_HOURS = 12L
 
@@ -74,15 +81,24 @@ class UpdateChecker(context: Context) {
         return now - last >= CHECK_INTERVAL_HOURS * 60 * 60 * 1000
     }
 
+    /**
+     * الأحدث من المستودعين: الرسمي واللي بينزل عليه الإصدار فعليًا.
+     * قراءة مستودع واحد بس كانت بتخلي التطبيق يقول «مفيش تحديث» والإصدار موجود.
+     * لو واحد فيهم فشل، التاني بيتعرض.
+     */
+    fun latestPublished(): UpdateInfo? =
+        listOf(API_LATEST, API_LATEST_ALT).mapNotNull { api ->
+            runCatching {
+                val o = JSONObject(Http.get(api, 15000))
+                val tag = o.optString("tag_name").trim()
+                if (tag.isEmpty()) null
+                else UpdateInfo(tag, o.optString("html_url").trim().ifEmpty { RELEASES_FALLBACK })
+            }.getOrNull()
+        }.maxWithOrNull { a, b -> compare(b.tag, a.tag) }
+
     /** بيقيس الشبكة. بيرجع النسخة المنشورة أو null لو مفيش إصدار/فشل. */
     fun checkAndStore(): UpdateInfo? {
-        val info = runCatching {
-            val o = JSONObject(Http.get(API_LATEST, 15000))
-            val tag = o.optString("tag_name").trim()
-            if (tag.isEmpty()) return@runCatching null
-            val url = o.optString("html_url").trim()
-            UpdateInfo(tag, url.ifEmpty { "https://github.com/elsayed-app-support/mersad-gold/releases" })
-        }.getOrNull()
+        val info = runCatching { latestPublished() }.getOrNull()
         prefs.edit().putLong("checked_at", System.currentTimeMillis()).apply()
         if (info != null) {
             prefs.edit().putString("latest_tag", info.tag).putString("latest_url", info.url).apply()
